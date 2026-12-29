@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bridge:
+    name: Check the bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: cargo fmt --check --manifest-path native/Cargo.toml
+      - run: cargo clippy --locked --all-targets --manifest-path native/Cargo.toml -- -D warnings
+      - run: cargo test --locked --manifest-path native/Cargo.toml
+
+  app:
+    name: Build the app
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # The SDK and two release builds need more than the runner has free.
+      - name: Make room
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - run: ./scripts/setup-tools.sh
+      - run: rustup toolchain install stable --profile minimal --target aarch64-unknown-linux-ohos,x86_64-unknown-linux-ohos
+      - name: Build the engine
+        run: OHOS_NDK_HOME="$PWD/.tools/sdk/20" ./scripts/build-native.sh
+      - name: Build the app
+        run: ./scripts/build-hap.sh release
+      # Not signed: a device takes it only once it is signed with a Huawei developer certificate.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hitechcloud-mail-harmony-unsigned
+          path: entry/build/default/outputs/default/*.hap
+          if-no-files-found: error

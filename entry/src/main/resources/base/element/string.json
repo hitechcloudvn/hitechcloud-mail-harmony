@@ -1,0 +1,344 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "HiTechCloud Mail"
+    },
+    {
+      "name": "module_desc",
+      "value": "Email"
+    },
+    {
+      "name": "welcome",
+      "value": "Your mail, kept on your device."
+    },
+    {
+      "name": "add_account",
+      "value": "Add an account"
+    },
+    {
+      "name": "accounts",
+      "value": "Accounts"
+    },
+    {
+      "name": "mailboxes",
+      "value": "Mailboxes"
+    },
+    {
+      "name": "remove_account",
+      "value": "Remove this account"
+    },
+    {
+      "name": "remove_account_detail",
+      "value": "Its mail is deleted from this device and stays on the server."
+    },
+    {
+      "name": "remove",
+      "value": "Remove"
+    },
+    {
+      "name": "cancel",
+      "value": "Cancel"
+    },
+    {
+      "name": "email",
+      "value": "Email address"
+    },
+    {
+      "name": "password",
+      "value": "Password"
+    },
+    {
+      "name": "app_password_hint",
+      "value": "Gmail, iCloud and Yahoo need an app password, made in your account’s security settings."
+    },
+    {
+      "name": "username",
+      "value": "Username"
+    },
+    {
+      "name": "incoming",
+      "value": "Incoming mail (IMAP)"
+    },
+    {
+      "name": "outgoing",
+      "value": "Outgoing mail (SMTP)"
+    },
+    {
+      "name": "server",
+      "value": "Server"
+    },
+    {
+      "name": "port",
+      "value": "Port"
+    },
+    {
+      "name": "tls",
+      "value": "TLS from the start"
+    },
+    {
+      "name": "start_tls",
+      "value": "STARTTLS"
+    },
+    {
+      "name": "sign_in",
+      "value": "Sign in"
+    },
+    {
+      "name": "type_servers",
+      "value": "Enter the servers myself"
+    },
+    {
+      "name": "find_servers",
+      "value": "Find the servers for me"
+    },
+    {
+      "name": "servers_not_found",
+      "value": "The servers for this address weren’t found. Enter them below."
+    },
+    {
+      "name": "needs_oauth",
+      "value": "%s only lets apps sign in on its own page, which this app can’t open yet."
+    },
+    {
+      "name": "wrong_password",
+      "value": "The server refused this username and password."
+    },
+    {
+      "name": "try_again",
+      "value": "Try again"
+    },
+    {
+      "name": "inbox",
+      "value": "Inbox"
+    },
+    {
+      "name": "starred",
+      "value": "Starred"
+    },
+    {
+      "name": "important",
+      "value": "Important"
+    },
+    {
+      "name": "drafts",
+      "value": "Drafts"
+    },
+    {
+      "name": "sent",
+      "value": "Sent"
+    },
+    {
+      "name": "done_mailbox",
+      "value": "Done"
+    },
+    {
+      "name": "all_mail",
+      "value": "All mail"
+    },
+    {
+      "name": "spam",
+      "value": "Spam"
+    },
+    {
+      "name": "trash",
+      "value": "Trash"
+    },
+    {
+      "name": "search",
+      "value": "Search mail"
+    },
+    {
+      "name": "nothing_here",
+      "value": "Nothing here"
+    },
+    {
+      "name": "no_subject",
+      "value": "(no subject)"
+    },
+    {
+      "name": "done",
+      "value": "Done"
+    },
+    {
+      "name": "move_to_trash",
+      "value": "Move to Trash"
+    },
+    {
+      "name": "reply",
+      "value": "Reply"
+    },
+    {
+      "name": "new_message",
+      "value": "New message"
+    },
+    {
+      "name": "to",
+      "value": "To"
+    },
+    {
+      "name": "cc",
+      "value": "Cc"
+    },
+    {
+      "name": "bcc",
+      "value": "Bcc"
+    },
+    {
+      "name": "subject",
+      "value": "Subject"
+    },
+    {
+      "name": "write_here",
+      "value": "Write your message"
+    },
+    {
+      "name": "send",
+      "value": "Send"
+    },
+    {
+      "name": "message_sent",
+      "value": "Message sent"
+    },
+    {
+      "name": "message_waiting",
+      "value": "You’re offline. The message is sent when you’re back and refresh."
+    },
+    {
+      "name": "message_unsure",
+      "value": "The connection dropped while sending. Check Sent before you send it again."
+    },
+    {
+      "name": "discard_message",
+      "value": "Discard this message?"
+    },
+    {
+      "name": "discard",
+      "value": "Discard"
+    },
+    {
+      "name": "keep_writing",
+      "value": "Keep writing"
+    },
+    {
+      "name": "to_people",
+      "value": "To: %s"
+    },
+    {
+      "name": "load_pictures",
+      "value": "Load pictures"
+    },
+    {
+      "name": "link_failed",
+      "value": "This link can’t be opened."
+    },
+    {
+      "name": "saved",
+      "value": "Saved"
+    },
+    {
+      "name": "not_authentic",
+      "value": "This message failed its checks: it may not be from this sender."
+    },
+    {
+      "name": "verified_brand",
+      "value": "Verified: %s"
+    },
+    {
+      "name": "verified_brand_detail",
+      "value": "%1$s owns %2$s and this logo. Checked by %3$s."
+    },
+    {
+      "name": "seal_signed",
+      "value": "Signed"
+    },
+    {
+      "name": "seal_signed_encrypted",
+      "value": "Signed and encrypted"
+    },
+    {
+      "name": "seal_untrusted",
+      "value": "Signed, signer not verified"
+    },
+    {
+      "name": "seal_mismatch",
+      "value": "Signed for another address"
+    },
+    {
+      "name": "seal_invalid",
+      "value": "Signature not valid"
+    },
+    {
+      "name": "seal_encrypted",
+      "value": "Encrypted, not signed"
+    },
+    {
+      "name": "seal_locked",
+      "value": "Encrypted"
+    },
+    {
+      "name": "seal_signed_detail",
+      "value": "The signature is valid and its signer is trusted. The message hasn’t changed since it was signed."
+    },
+    {
+      "name": "seal_untrusted_detail",
+      "value": "The message hasn’t changed since it was signed, but no authority this app trusts vouches for the signer."
+    },
+    {
+      "name": "seal_mismatch_detail",
+      "value": "The signature is valid, but it is for another address than the sender’s."
+    },
+    {
+      "name": "seal_invalid_detail",
+      "value": "The message changed after it was signed, or the signature is damaged."
+    },
+    {
+      "name": "seal_encrypted_detail",
+      "value": "Only you could read this message on the way. Nothing proves who wrote it."
+    },
+    {
+      "name": "seal_locked_detail",
+      "value": "This message is encrypted for a certificate or key that isn’t on this device."
+    },
+    {
+      "name": "signed_by",
+      "value": "Signed by"
+    },
+    {
+      "name": "issued_by",
+      "value": "Issued by"
+    },
+    {
+      "name": "expires",
+      "value": "Expires"
+    },
+    {
+      "name": "fingerprint",
+      "value": "Fingerprint"
+    },
+    {
+      "name": "error_offline",
+      "value": "You’re offline."
+    },
+    {
+      "name": "error_signed_out",
+      "value": "The server refused this account’s password. Remove the account and add it again."
+    },
+    {
+      "name": "error_app_password",
+      "value": "This provider needs an app password, made in your account’s security settings."
+    },
+    {
+      "name": "error_keychain",
+      "value": "The device’s secure storage can’t be reached. Unlock the device and try again."
+    },
+    {
+      "name": "error_busy",
+      "value": "The mail server is busy. Try again in a moment."
+    },
+    {
+      "name": "error_not_found",
+      "value": "It isn’t there any more."
+    }
+  ]
+}
