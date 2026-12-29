@@ -98,7 +98,7 @@
     },
     {
       "name": "needs_oauth",
-      "value": "%s only lets apps sign in on its own page, which this app can’t open yet."
+      "value": "%s only lets apps sign in on its own page. Use the button above."
     },
     {
       "name": "wrong_password",
@@ -207,10 +207,6 @@
     {
       "name": "message_unsure",
       "value": "The connection dropped while sending. Check Sent before you send it again."
-    },
-    {
-      "name": "discard_message",
-      "value": "Discard this message?"
     },
     {
       "name": "discard",
@@ -322,7 +318,7 @@
     },
     {
       "name": "error_signed_out",
-      "value": "The server refused this account’s password. Remove the account and add it again."
+      "value": "The server refused this account’s sign-in. Remove the account and add it again."
     },
     {
       "name": "error_app_password",
@@ -339,6 +335,338 @@
     {
       "name": "error_not_found",
       "value": "It isn’t there any more."
+    },
+    {
+      "name": "all_inboxes",
+      "value": "All inboxes"
+    },
+    {
+      "name": "some_accounts_failed",
+      "value": "Some accounts couldn’t be read."
+    },
+    {
+      "name": "snoozed",
+      "value": "Snoozed"
+    },
+    {
+      "name": "snooze",
+      "value": "Snooze"
+    },
+    {
+      "name": "unsnooze",
+      "value": "Back to Inbox now"
+    },
+    {
+      "name": "snooze_until",
+      "value": "Snooze until"
+    },
+    {
+      "name": "snooze_later_today",
+      "value": "Later today"
+    },
+    {
+      "name": "snooze_three_hours",
+      "value": "In three hours"
+    },
+    {
+      "name": "snooze_tomorrow",
+      "value": "Tomorrow"
+    },
+    {
+      "name": "snooze_tomorrow_evening",
+      "value": "Tomorrow evening"
+    },
+    {
+      "name": "snooze_weekend",
+      "value": "This weekend"
+    },
+    {
+      "name": "snooze_next_week",
+      "value": "Next week"
+    },
+    {
+      "name": "remind_three_days",
+      "value": "If nobody replies in three days"
+    },
+    {
+      "name": "remind_week",
+      "value": "If nobody replies in a week"
+    },
+    {
+      "name": "another_time",
+      "value": "Another time…"
+    },
+    {
+      "name": "time_passed",
+      "value": "That time has passed."
+    },
+    {
+      "name": "star",
+      "value": "Star"
+    },
+    {
+      "name": "unstar",
+      "value": "Remove star"
+    },
+    {
+      "name": "mark_read",
+      "value": "Mark as read"
+    },
+    {
+      "name": "mark_unread",
+      "value": "Mark as unread"
+    },
+    {
+      "name": "report_spam",
+      "value": "Report spam"
+    },
+    {
+      "name": "not_spam",
+      "value": "Not spam"
+    },
+    {
+      "name": "untrash",
+      "value": "Restore"
+    },
+    {
+      "name": "move_to",
+      "value": "Move to…"
+    },
+    {
+      "name": "no_folders",
+      "value": "This account has no other folders."
+    },
+    {
+      "name": "block_sender",
+      "value": "Block sender"
+    },
+    {
+      "name": "block",
+      "value": "Block"
+    },
+    {
+      "name": "block_detail",
+      "value": "Their mail leaves the inbox, now and from now on. You can unblock them in Settings."
+    },
+    {
+      "name": "unblock",
+      "value": "Unblock"
+    },
+    {
+      "name": "blocked_senders",
+      "value": "Blocked senders"
+    },
+    {
+      "name": "unsubscribe",
+      "value": "Unsubscribe"
+    },
+    {
+      "name": "more",
+      "value": "More"
+    },
+    {
+      "name": "reply_all",
+      "value": "Reply all"
+    },
+    {
+      "name": "forward",
+      "value": "Forward"
+    },
+    {
+      "name": "draft",
+      "value": "Draft"
+    },
+    {
+      "name": "save_draft",
+      "value": "Save draft"
+    },
+    {
+      "name": "delete_draft",
+      "value": "Delete draft"
+    },
+    {
+      "name": "draft_saved",
+      "value": "Saved in Drafts"
+    },
+    {
+      "name": "keep_message",
+      "value": "Keep this message as a draft?"
+    },
+    {
+      "name": "attach",
+      "value": "Attach files"
+    },
+    {
+      "name": "files_too_large",
+      "value": "Files can be 25 MB together. Some were left out."
+    },
+    {
+      "name": "sign",
+      "value": "Sign"
+    },
+    {
+      "name": "encrypt",
+      "value": "Encrypt"
+    },
+    {
+      "name": "include_quote",
+      "value": "Include the earlier message"
+    },
+    {
+      "name": "signature_added",
+      "value": "Your signature is added below."
+    },
+    {
+      "name": "send_later",
+      "value": "Send later"
+    },
+    {
+      "name": "scheduled_for",
+      "value": "To be sent %s, once the app is open then or after."
+    },
+    {
+      "name": "scheduled",
+      "value": "To be sent later"
+    },
+    {
+      "name": "dont_send",
+      "value": "Don’t send"
+    },
+    {
+      "name": "sending",
+      "value": "Sending…"
+    },
+    {
+      "name": "undo",
+      "value": "Undo"
+    },
+    {
+      "name": "undo_too_late",
+      "value": "It was already on its way."
+    },
+    {
+      "name": "undo_send",
+      "value": "Undo send"
+    },
+    {
+      "name": "off",
+      "value": "Off"
+    },
+    {
+      "name": "seconds",
+      "value": "%d seconds"
+    },
+    {
+      "name": "settings",
+      "value": "Settings"
+    },
+    {
+      "name": "writing",
+      "value": "Writing"
+    },
+    {
+      "name": "reading",
+      "value": "Reading"
+    },
+    {
+      "name": "quote_replies",
+      "value": "Quote the message you reply to"
+    },
+    {
+      "name": "always_pictures",
+      "value": "Always load pictures"
+    },
+    {
+      "name": "always_pictures_detail",
+      "value": "Senders can tell when you open their mail."
+    },
+    {
+      "name": "gravatar",
+      "value": "Pictures from Gravatar"
+    },
+    {
+      "name": "gravatar_detail",
+      "value": "Gravatar gets a code made from the sender’s address."
+    },
+    {
+      "name": "website_icons",
+      "value": "Icons from senders’ websites"
+    },
+    {
+      "name": "website_icons_detail",
+      "value": "For senders without a verified logo. The website sees your IP address."
+    },
+    {
+      "name": "signature",
+      "value": "Signature"
+    },
+    {
+      "name": "signature_hint",
+      "value": "Added under what you write"
+    },
+    {
+      "name": "save",
+      "value": "Save"
+    },
+    {
+      "name": "certificate",
+      "value": "S/MIME certificate"
+    },
+    {
+      "name": "no_certificate",
+      "value": "With a certificate for this address you can sign your mail and read what is encrypted to you."
+    },
+    {
+      "name": "choose_certificate",
+      "value": "Choose a .p12 or .pfx file"
+    },
+    {
+      "name": "certificate_password",
+      "value": "The file’s password"
+    },
+    {
+      "name": "import_certificate",
+      "value": "Import"
+    },
+    {
+      "name": "not_certificate",
+      "value": "That file is too large to be a certificate."
+    },
+    {
+      "name": "certificate_detail",
+      "value": "Issued by %1$s, expires %2$s"
+    },
+    {
+      "name": "always_sign",
+      "value": "Sign every message"
+    },
+    {
+      "name": "always_encrypt",
+      "value": "Encrypt every message"
+    },
+    {
+      "name": "always_encrypt_detail",
+      "value": "Only works with people who sent you signed mail before."
+    },
+    {
+      "name": "remove_certificate",
+      "value": "Remove the certificate"
+    },
+    {
+      "name": "remove_certificate_detail",
+      "value": "Mail encrypted to it can’t be read on this device any more. Keep the file."
+    },
+    {
+      "name": "sign_in_google",
+      "value": "Sign in with Google"
+    },
+    {
+      "name": "sign_in_microsoft",
+      "value": "Sign in with Microsoft"
+    },
+    {
+      "name": "or_password",
+      "value": "or with a password"
     }
   ]
 }

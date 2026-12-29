@@ -9,6 +9,8 @@ export function mailboxName(entry: MailboxEntry): ResourceStr {
       return $r('app.string.starred');
     case 'important':
       return $r('app.string.important');
+    case 'snoozed':
+      return $r('app.string.snoozed');
     case 'drafts':
       return $r('app.string.drafts');
     case 'sent':

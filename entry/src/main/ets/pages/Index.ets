@@ -1,10 +1,12 @@
 import { common } from '@kit.AbilityKit';
-import { Account, accounts, open, resumeUnsent } from 'libhitechcloud_mail_harmony.so';
+import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
+import { Account, accounts, deliver, open, resumeUnsent, undoSend } from 'libhitechcloud_mail_harmony.so';
+import { Compose, Undoable } from '../mail/Compose';
 import { MailError } from '../mail/MailError';
-import { Draft } from '../mail/Reply';
 import { AddAccountPage } from './AddAccountPage';
 import { ComposePage } from './ComposePage';
 import { MailboxPage } from './MailboxPage';
+import { AccountPage, SettingsPage } from './SettingsPage';
 import { ThreadPage, ThreadParams } from './ThreadPage';
 
 @Entry
@@ -13,7 +15,11 @@ struct Index {
   @State private ready: boolean = false;
   @State private failure: ResourceStr = '';
   @State private accounts: Account[] = [];
+  /** The message sent last, while it can be taken back. */
+  @State private undoable: Undoable | undefined = undefined;
   @Provide('pages') private readonly pages: NavPathStack = new NavPathStack();
+  /** Messages being taken back, that their timer must leave alone. */
+  private readonly takenBack: Set<number> = new Set();
 
   aboutToAppear(): void {
     this.start();
@@ -36,12 +42,96 @@ struct Index {
     }
   }
 
+  private toast(message: ResourceStr, duration: number): void {
+    this.getUIContext().getPromptAction().showToast({ message: message, duration: duration });
+  }
+
+  /** Waits out a message's undo time, then sends it: also when the app is left meanwhile. */
+  private hold(sent: Undoable): void {
+    this.undoable = sent;
+    let more: number | undefined = undefined;
+    try {
+      more = backgroundTaskManager.requestSuspendDelay('Sending a message', () => {
+      }).requestId;
+    } catch (_) {
+      // Not allowed now: it is kept on the device and goes when the app is back.
+    }
+    setTimeout(async () => {
+      if (this.undoable?.id === sent.id) {
+        this.undoable = undefined;
+      }
+      if (!this.takenBack.delete(sent.id)) {
+        await this.deliver(sent);
+      }
+      if (more !== undefined) {
+        try {
+          backgroundTaskManager.cancelSuspendDelay(more);
+        } catch (_) {
+          // It ran out by itself.
+        }
+      }
+    }, Math.max(0, sent.deliverAtMs - Date.now()));
+  }
+
+  private async deliver(sent: Undoable): Promise<void> {
+    try {
+      switch (await deliver(sent.id)) {
+        case 'sent':
+          this.toast($r('app.string.message_sent'), 2000);
+          break;
+        case 'waiting':
+          this.toast($r('app.string.message_waiting'), 5000);
+          break;
+        case 'unsure':
+          this.toast($r('app.string.message_unsure'), 8000);
+          break;
+        default:
+          break;
+      }
+    } catch (error) {
+      // Refused, and only here now: back in the composer with the reason.
+      sent.again.notice = MailError.from((error as Error).message).text;
+      this.pages.pushPathByName('compose', sent.again);
+    }
+  }
+
+  private async undo(sent: Undoable): Promise<void> {
+    this.undoable = undefined;
+    this.takenBack.add(sent.id);
+    let back = false;
+    try {
+      back = await undoSend(sent.id);
+    } catch (_) {
+      // Said below.
+    }
+    if (back) {
+      this.pages.pushPathByName('compose', sent.again);
+    } else {
+      this.toast($r('app.string.undo_too_late'), 3000);
+    }
+  }
+
   @Builder
   private page(name: string, param: Object) {
     if (name === 'thread') {
       ThreadPage({ params: param as ThreadParams })
     } else if (name === 'compose') {
-      ComposePage({ draft: param as Draft })
+      ComposePage({
+        compose: param as Compose,
+        sent: (sent: Undoable) => {
+          this.hold(sent);
+        }
+      })
+    } else if (name === 'settings') {
+      SettingsPage({ accounts: this.accounts })
+    } else if (name === 'account') {
+      AccountPage({
+        account: param as Account,
+        removed: () => {
+          this.pages.clear();
+          this.accounts = accounts();
+        }
+      })
     } else if (name === 'addAccount') {
       NavDestination() {
         AddAccountPage({
@@ -55,45 +145,67 @@ struct Index {
     }
   }
 
+  @Builder
+  private undoBar(sent: Undoable) {
+    Row({ space: 12 }) {
+      LoadingProgress().width(20).height(20).color(Color.White)
+      Text($r('app.string.sending')).fontSize(15).fontColor(Color.White).layoutWeight(1)
+      Button($r('app.string.undo'), { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
+        .fontColor('#B9AEFF')
+        .fontSize(15)
+        .onClick(() => {
+          this.undo(sent);
+        })
+    }
+    .padding({ left: 16, right: 8, top: 8, bottom: 8 })
+    .margin({ left: 16, right: 16, bottom: 24 })
+    .constraintSize({ maxWidth: 480 })
+    .borderRadius(14)
+    .backgroundColor('#F0231F33')
+  }
+
   build() {
-    Navigation(this.pages) {
-      if (this.failure !== '') {
-        Column({ space: 16 }) {
-          Text(this.failure).fontColor($r('app.color.text_primary')).textAlign(TextAlign.Center)
-          Button($r('app.string.try_again')).onClick(() => {
-            this.start();
+    Stack({ alignContent: Alignment.Bottom }) {
+      Navigation(this.pages) {
+        if (this.failure !== '') {
+          Column({ space: 16 }) {
+            Text(this.failure).fontColor($r('app.color.text_primary')).textAlign(TextAlign.Center)
+            Button($r('app.string.try_again')).onClick(() => {
+              this.start();
+            })
+          }
+          .width('100%')
+          .height('100%')
+          .padding(32)
+          .justifyContent(FlexAlign.Center)
+        } else if (!this.ready) {
+          Column() {
+            LoadingProgress().width(40).color($r('app.color.accent'))
+          }
+          .width('100%')
+          .height('100%')
+          .justifyContent(FlexAlign.Center)
+        } else if (this.accounts.length === 0) {
+          AddAccountPage({
+            welcome: true,
+            added: () => {
+              this.accounts = accounts();
+            }
           })
+        } else {
+          MailboxPage({ accounts: this.accounts })
         }
-        .width('100%')
-        .height('100%')
-        .padding(32)
-        .justifyContent(FlexAlign.Center)
-      } else if (!this.ready) {
-        Column() {
-          LoadingProgress().width(40).color($r('app.color.accent'))
-        }
-        .width('100%')
-        .height('100%')
-        .justifyContent(FlexAlign.Center)
-      } else if (this.accounts.length === 0) {
-        AddAccountPage({
-          welcome: true,
-          added: () => {
-            this.accounts = accounts();
-          }
-        })
-      } else {
-        MailboxPage({
-          accounts: this.accounts,
-          changed: () => {
-            this.accounts = accounts();
-          }
-        })
+      }
+      .hideTitleBar(true)
+      .mode(NavigationMode.Stack)
+      .navDestination(this.page)
+      .backgroundColor($r('app.color.background'))
+
+      if (this.undoable !== undefined) {
+        this.undoBar(this.undoable)
       }
     }
-    .hideTitleBar(true)
-    .mode(NavigationMode.Stack)
-    .navDestination(this.page)
-    .backgroundColor($r('app.color.background'))
+    .width('100%')
+    .height('100%')
   }
 }

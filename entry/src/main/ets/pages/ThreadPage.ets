@@ -1,25 +1,45 @@
-import { apply, Attachment, cachedThread, downloadAttachment, MailThread, Message, Person, readThread } from
-  'libhitechcloud_mail_harmony.so';
+import {
+  apply,
+  Attachment,
+  blockSender,
+  cachedThread,
+  downloadAttachment,
+  MailboxEntry,
+  mailboxes,
+  MailThread,
+  Message,
+  moveTo,
+  Person,
+  readThread,
+  snooze
+} from 'libhitechcloud_mail_harmony.so';
+import { common } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { Avatar, Avatars } from '../mail/Avatars';
 import { whole } from '../mail/Bytes';
 import { longDate, shortDate } from '../mail/Dates';
 import { MailError } from '../mail/MailError';
+import { Compose } from '../mail/Compose';
+import { opensOutside } from '../mail/Html';
 import { fileSize } from '../mail/Names';
-import { Draft, replyTo } from '../mail/Reply';
+import { snoozeChoices } from '../mail/Snoozes';
 import { AvatarView } from '../views/AvatarView';
 import { HtmlView } from '../views/HtmlView';
 import { SecurityView } from '../views/SecurityView';
+import { TimeChoice, TimeSheet } from '../views/TimeSheet';
 
 export interface ThreadParams {
   accountId: string;
+  /** The mailbox it was opened from. */
+  mailbox: string;
   threadId: string;
   subject: string;
   unread: boolean;
   /** It was opened and marked read. */
   read: () => void;
-  /** Done or Trash, for the list to do and take the row away. */
-  act: (action: string) => void;
+  /** Makes a change that takes it out of the list, for the list to put back if refused. */
+  leave: (change: () => Promise<Object | void>) => void;
+  markUnread: () => void;
 }
 
 @Component
@@ -29,7 +49,9 @@ export struct ThreadPage {
   @State private messages: Message[] = [];
   @State private loading: boolean = true;
   @State private notice: ResourceStr = '';
-  private thread: MailThread | undefined = undefined;
+  @State private snoozing: boolean = false;
+  @State private moving: boolean = false;
+  @State private folders: MailboxEntry[] = [];
 
   aboutToAppear(): void {
     this.load();
@@ -76,19 +98,164 @@ export struct ThreadPage {
   }
 
   private show(thread: MailThread): void {
-    this.thread = thread;
     this.messages = thread.messages;
   }
 
-  private act(action: string): void {
-    this.params?.act(action);
-    this.pages.pop();
+  private leave(change: (params: ThreadParams) => Promise<Object | void>): void {
+    const params = this.params;
+    if (params !== undefined) {
+      params.leave(() => change(params));
+      this.pages.pop();
+    }
   }
 
-  private reply(message: Message): void {
-    if (this.params !== undefined && this.thread !== undefined) {
-      const draft: Draft = replyTo(this.params.accountId, this.thread, this.params.subject, message);
-      this.pages.pushPathByName('compose', draft);
+  private act(action: string): void {
+    this.leave((params: ThreadParams) => apply(params.accountId, params.threadId, action));
+  }
+
+  private answer(message: Message, kind: string): void {
+    if (this.params !== undefined) {
+      const answer: Compose = {
+        accountId: this.params.accountId,
+        kind: kind,
+        threadId: this.params.threadId,
+        messageKey: message.key,
+        dateText: longDate(message.timestampMs)
+      };
+      this.pages.pushPathByName('compose', answer);
+    }
+  }
+
+  private toast(message: ResourceStr): void {
+    this.getUIContext().getPromptAction().showToast({ message: message });
+  }
+
+  private async chooseFolder(): Promise<void> {
+    try {
+      const all = await mailboxes(this.params?.accountId ?? '');
+      this.folders = all.filter((one: MailboxEntry) => one.mailbox.startsWith('label:') &&
+        one.mailbox !== this.params?.mailbox);
+      if (this.folders.length === 0) {
+        this.toast($r('app.string.no_folders'));
+      } else {
+        this.moving = true;
+      }
+    } catch (error) {
+      this.toast(MailError.from((error as Error).message).text);
+    }
+  }
+
+  /** Whoever wrote last, of the messages here. */
+  private sender(): string {
+    return this.messages.length > 0 ? this.messages[this.messages.length - 1].from.address : '';
+  }
+
+  private askToBlock(): void {
+    const address = this.sender();
+    this.getUIContext().showAlertDialog({
+      title: address,
+      message: $r('app.string.block_detail'),
+      primaryButton: {
+        value: $r('app.string.cancel'), action: () => {
+        }
+      },
+      secondaryButton: {
+        value: $r('app.string.block'),
+        fontColor: $r('app.color.bad'),
+        action: () => {
+          this.leave((params: ThreadParams) => blockSender(params.accountId, address));
+        }
+      }
+    });
+  }
+
+  /** The list's own link, when the last message has one that opens outside. */
+  private unsubscribeLink(): string | undefined {
+    const link = this.messages.length > 0 ? this.messages[this.messages.length - 1].unsubscribe : undefined;
+    return link !== undefined && opensOutside(link) ? link : undefined;
+  }
+
+  private unsubscribe(link: string): void {
+    (this.getUIContext().getHostContext() as common.UIAbilityContext).openLink(link).catch(() => {
+      this.toast($r('app.string.link_failed'));
+    });
+  }
+
+  @Builder
+  private snoozeSheet() {
+    TimeSheet({
+      heading: $r('app.string.snooze_until'),
+      choices: snoozeChoices(),
+      chose: (choice: TimeChoice) => {
+        this.snoozing = false;
+        this.leave((params: ThreadParams) =>
+        snooze(params.accountId, params.threadId, choice.atMs, choice.onlyIfNoReply));
+      }
+    })
+  }
+
+  @Builder
+  private folderSheet() {
+    Scroll() {
+      Column() {
+        Text($r('app.string.move_to'))
+          .fontSize(18)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
+          .padding({ left: 20, top: 20, bottom: 8 })
+        ForEach(this.folders, (one: MailboxEntry) => {
+          Text(one.name ?? one.mailbox)
+            .fontSize(16)
+            .fontColor($r('app.color.text_primary'))
+            .width('100%')
+            .padding({ left: 20, right: 20, top: 13, bottom: 13 })
+            .onClick(() => {
+              this.moving = false;
+              this.leave((params: ThreadParams) =>
+              moveTo(params.accountId, params.threadId, one.mailbox, params.mailbox));
+            })
+        }, (one: MailboxEntry) => one.mailbox)
+      }
+      .padding({ bottom: 32 })
+    }
+    .align(Alignment.Top)
+    .width('100%')
+    .height('100%')
+  }
+
+  @Builder
+  private moreMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.snooze') }).onClick(() => {
+        this.snoozing = true;
+      })
+      MenuItem({ content: $r('app.string.move_to') }).onClick(() => {
+        this.chooseFolder();
+      })
+      MenuItem({ content: $r('app.string.mark_unread') }).onClick(() => {
+        this.params?.markUnread();
+        this.pages.pop();
+      })
+      if (this.params?.mailbox === 'spam') {
+        MenuItem({ content: $r('app.string.not_spam') }).onClick(() => {
+          this.act('notSpam');
+        })
+      } else {
+        MenuItem({ content: $r('app.string.report_spam') }).onClick(() => {
+          this.act('spam');
+        })
+      }
+      if (this.sender().length > 0) {
+        MenuItem({ content: $r('app.string.block_sender') }).onClick(() => {
+          this.askToBlock();
+        })
+      }
+      if (this.unsubscribeLink() !== undefined) {
+        MenuItem({ content: $r('app.string.unsubscribe') }).onClick(() => {
+          this.unsubscribe(this.unsubscribeLink() ?? '');
+        })
+      }
     }
   }
 
@@ -115,6 +282,14 @@ export struct ThreadPage {
       .onClick(() => {
         this.act('trash');
       })
+      Button({ type: ButtonType.Circle }) {
+        Image($r('app.media.more')).width(22).height(22).fillColor($r('app.color.text_primary'))
+      }
+      .width(40)
+      .height(40)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText($r('app.string.more'))
+      .bindMenu(this.moreMenu)
     }
     .margin({ right: 12 })
   }
@@ -140,11 +315,11 @@ export struct ThreadPage {
               accountId: this.params?.accountId,
               message: message,
               open: at === this.messages.length - 1 || message.unread,
-              reply: () => {
-                this.reply(message);
+              answer: (kind: string) => {
+                this.answer(message, kind);
               }
             })
-          }, (message: Message, at: number) => `${message.key} ${message.messageId} ${at}`)
+          }, (message: Message, at: number) => `${message.key} ${at}`)
         }
         .padding({ left: 16, right: 16, top: 8, bottom: 40 })
       }
@@ -154,6 +329,14 @@ export struct ThreadPage {
     }
     .title('')
     .menus(this.tools)
+    .bindSheet($$this.snoozing, this.snoozeSheet, {
+      detents: [SheetSize.FIT_CONTENT],
+      backgroundColor: $r('app.color.background')
+    })
+    .bindSheet($$this.moving, this.folderSheet, {
+      detents: [SheetSize.MEDIUM, SheetSize.LARGE],
+      backgroundColor: $r('app.color.background')
+    })
     .backgroundColor($r('app.color.background'))
   }
 }
@@ -163,7 +346,7 @@ struct MessageView {
   accountId: string = '';
   @Prop message: Message;
   @State open: boolean = false;
-  reply: () => void = () => {
+  answer: (kind: string) => void = () => {
   };
   @State private avatar: Avatar | undefined = undefined;
   @State private saving: string = '';
@@ -307,10 +490,22 @@ struct MessageView {
             this.save(file);
           })
         }, (file: Attachment) => file.attachmentId)
-        Button($r('app.string.reply'), { buttonStyle: ButtonStyleMode.NORMAL, controlSize: ControlSize.NORMAL })
-          .onClick(() => {
-            this.reply();
-          })
+        Row({ space: 8 }) {
+          Button($r('app.string.reply'), { buttonStyle: ButtonStyleMode.NORMAL, controlSize: ControlSize.SMALL })
+            .onClick(() => {
+              this.answer('reply');
+            })
+          if (this.message.to.length + this.message.cc.length > 1) {
+            Button($r('app.string.reply_all'), { buttonStyle: ButtonStyleMode.NORMAL, controlSize: ControlSize.SMALL })
+              .onClick(() => {
+                this.answer('replyAll');
+              })
+          }
+          Button($r('app.string.forward'), { buttonStyle: ButtonStyleMode.NORMAL, controlSize: ControlSize.SMALL })
+            .onClick(() => {
+              this.answer('forward');
+            })
+        }
       }
     }
     .alignItems(HorizontalAlign.Start)

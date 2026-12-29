@@ -12,17 +12,20 @@ same Rust mail engine as HiTechCloud Mail for
 
 ## What it does
 
-- IMAP and SMTP accounts, with their servers found from the address. Gmail, iCloud and Yahoo work with an app password.
-- Mailboxes, folders and search; done, trash, star and read; mail kept encrypted on the device.
+- Google and Microsoft accounts signed in on their own page, and IMAP and SMTP accounts with their servers found from the address.
+- All inboxes in one list, mailboxes, folders and search; mail kept encrypted on the device.
+- Done, trash, star, read, spam and move; snooze, and reminders when nobody replies; blocked senders; unsubscribe.
 - HTML mail in a view without scripts, and without network until you load its pictures.
 - Verified sender logos (BIMI), and S/MIME and OpenPGP signatures checked, with the certificate to look at.
-- Writing and replying in plain text, in English and Vietnamese.
+- Your own S/MIME certificate, to sign and encrypt what you send and read what is encrypted to you.
+- Writing, reply, reply all and forward with files, a signature, address suggestions, drafts, undo send and send later.
+- English and Vietnamese.
 
 ## Not yet
 
-Signing in with Google or Microsoft (so Outlook.com and Microsoft 365 don't work), notifications and
-background checks, attachments and formatting when writing, saved drafts, signing and encrypting your own
-mail, snooze, filters, and the rest of what the Android app has.
+Notifications and background checks (so snoozed mail comes back, and mail to send later goes, once the
+app is open), formatting when writing (a draft formatted elsewhere is saved again as plain text), filters,
+and the rest of what the Android app has.
 
 ## Building
 
@@ -32,7 +35,9 @@ See [docs/development.md](docs/development.md).
 
 Mail goes between this device and your mail servers only. Passwords are in the system's Asset Store and the
 mail kept on the device is encrypted. For a sender's logo the engine asks DNS and the sender's own server,
-only for mail that passed its checks. There is no telemetry.
+only for mail that passed its checks; Gravatar and senders' websites are asked only if you turn them on.
+Signing in with Google or Microsoft goes through HiTechCloud ID, which holds that sign-in and gives the app
+short-lived access to the mailbox. There is no telemetry.
 
 ## License
 

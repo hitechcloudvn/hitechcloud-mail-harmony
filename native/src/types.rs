@@ -11,6 +11,8 @@ pub struct Account {
     pub email: String,
     pub name: String,
     pub is_default: bool,
+    /// `google` or `microsoft` when it signs in on the provider's page, else none.
+    pub provider: Option<String>,
 }
 
 impl From<ffi::Account> for Account {
@@ -25,6 +27,11 @@ impl From<ffi::Account> for Account {
             email: account.email,
             name,
             is_default: account.is_default,
+            provider: match account.kind {
+                ffi::AccountKind::Gmail => Some("google".into()),
+                ffi::AccountKind::Microsoft => Some("microsoft".into()),
+                _ => None,
+            },
         }
     }
 }
@@ -131,10 +138,11 @@ impl From<ffi::Discovery> for Discovery {
 const LABEL: &str = "label:";
 
 /// The mailboxes by the names the app uses; a label or folder is `label:` and its id.
-const MAILBOXES: [(&str, ffi::Mailbox); 9] = [
+const MAILBOXES: [(&str, ffi::Mailbox); 10] = [
     ("inbox", ffi::Mailbox::Inbox),
     ("starred", ffi::Mailbox::Starred),
     ("important", ffi::Mailbox::Important),
+    ("snoozed", ffi::Mailbox::Snoozed),
     ("drafts", ffi::Mailbox::Drafts),
     ("sent", ffi::Mailbox::Sent),
     ("done", ffi::Mailbox::Done),
@@ -172,7 +180,7 @@ pub struct MailboxEntry {
 }
 
 impl MailboxEntry {
-    /// `None` for a mailbox this app does not show yet (snoozed, reminders, categories).
+    /// `None` for a mailbox this app does not show yet (reminders, categories).
     pub fn shown(entry: ffi::MailboxEntry) -> Option<Self> {
         Some(MailboxEntry {
             mailbox: mailbox_name(&entry.mailbox)?,
@@ -218,6 +226,8 @@ pub fn action_named(name: &str) -> Result<ffi::ThreadAction> {
 #[napi(object)]
 pub struct ThreadRow {
     pub id: String,
+    /// The account it is in, where several are listed together.
+    pub account_id: Option<String>,
     pub sender: String,
     pub sender_address: Option<String>,
     pub subject: String,
@@ -235,6 +245,7 @@ impl From<ffi::ThreadRow> for ThreadRow {
     fn from(row: ffi::ThreadRow) -> Self {
         ThreadRow {
             id: row.id,
+            account_id: row.account_id,
             sender: row.sender,
             sender_address: row.sender_address,
             subject: row.subject,
@@ -280,6 +291,7 @@ impl From<ffi::Person> for Person {
 }
 
 #[napi(object)]
+#[derive(Clone)]
 pub struct Attachment {
     pub message_id: String,
     pub attachment_id: String,
@@ -296,6 +308,18 @@ impl From<ffi::AttachmentInfo> for Attachment {
             name: file.name,
             mime: file.mime,
             size: i64::try_from(file.size).unwrap_or(i64::MAX),
+        }
+    }
+}
+
+impl From<Attachment> for ffi::AttachmentInfo {
+    fn from(file: Attachment) -> Self {
+        ffi::AttachmentInfo {
+            message_id: file.message_id,
+            attachment_id: file.attachment_id,
+            name: file.name,
+            mime: file.mime,
+            size: u64::try_from(file.size).unwrap_or(0),
         }
     }
 }
@@ -330,11 +354,7 @@ impl From<ffi::MessageSecurity> for Security {
         let signer = security.signature.and_then(|signature| signature.signer);
         let filled = |text: &String| Some(text.clone()).filter(|text| !text.is_empty());
         Security {
-            scheme: match security.scheme {
-                ffi::SecurityScheme::Smime => "smime",
-                ffi::SecurityScheme::OpenPgp => "openPgp",
-            }
-            .into(),
+            scheme: scheme_name(security.scheme),
             signature: verdict,
             signer_name: signer.as_ref().and_then(|signer| filled(&signer.name)),
             issuer: signer.as_ref().and_then(|signer| filled(&signer.issuer)),
@@ -358,13 +378,12 @@ impl From<ffi::MessageSecurity> for Security {
 
 #[napi(object)]
 pub struct Message {
+    /// What `start_answer` finds it by.
     pub key: String,
     pub from: Person,
     pub to: Vec<Person>,
     pub cc: Vec<Person>,
     pub reply_to: Option<Person>,
-    /// The Message-ID header, for a reply's `replyMessageId`.
-    pub message_id: String,
     pub timestamp_ms: i64,
     pub snippet: String,
     pub text: String,
@@ -373,18 +392,19 @@ pub struct Message {
     pub attachments: Vec<Attachment>,
     pub authenticity: String,
     pub unread: bool,
+    /// A link that leaves the mailing list it came from.
+    pub unsubscribe: Option<String>,
     pub security: Option<Security>,
 }
 
 impl From<ffi::MailMessage> for Message {
     fn from(message: ffi::MailMessage) -> Self {
         Message {
-            key: message.key,
+            key: message.row_id.unwrap_or(message.key),
             from: message.from.into(),
             to: message.to.into_iter().map(Person::from).collect(),
             cc: message.cc.into_iter().map(Person::from).collect(),
             reply_to: message.reply_to.map(Person::from),
-            message_id: message.message_id,
             timestamp_ms: message.timestamp_ms,
             snippet: message.snippet,
             text: message.text,
@@ -396,6 +416,7 @@ impl From<ffi::MailMessage> for Message {
                 .collect(),
             authenticity: authenticity_name(message.authenticity),
             unread: message.unread,
+            unsubscribe: message.unsubscribe,
             security: message.security.map(Security::from),
         }
     }
@@ -412,6 +433,41 @@ impl From<ffi::MailThread> for MailThread {
         MailThread {
             id: thread.id,
             messages: thread.messages.into_iter().map(Message::from).collect(),
+        }
+    }
+}
+
+#[napi(object)]
+pub struct AllInboxes {
+    pub threads: Vec<ThreadRow>,
+    /// Accounts left out because they could not be read now.
+    pub failed_accounts: u32,
+}
+
+#[napi(object)]
+pub struct SnoozeTime {
+    /// The engine's name for it, for the app's words (`tomorrow`, `nextWeek`...).
+    pub kind: String,
+    pub until_ms: i64,
+    pub only_if_no_reply: bool,
+}
+
+impl From<ffi::SnoozeTime> for SnoozeTime {
+    fn from(time: ffi::SnoozeTime) -> Self {
+        SnoozeTime {
+            kind: match time.kind {
+                ffi::SnoozeKind::LaterToday => "laterToday",
+                ffi::SnoozeKind::InThreeHours => "inThreeHours",
+                ffi::SnoozeKind::Tomorrow => "tomorrow",
+                ffi::SnoozeKind::TomorrowEvening => "tomorrowEvening",
+                ffi::SnoozeKind::ThisWeekend => "thisWeekend",
+                ffi::SnoozeKind::NextWeek => "nextWeek",
+                ffi::SnoozeKind::NoReplyInThreeDays => "noReplyInThreeDays",
+                ffi::SnoozeKind::NoReplyInAWeek => "noReplyInAWeek",
+            }
+            .into(),
+            until_ms: time.until_ms,
+            only_if_no_reply: time.only_if_no_reply,
         }
     }
 }
@@ -444,43 +500,19 @@ impl From<ffi::SenderPicture> for SenderPicture {
     }
 }
 
-#[napi(object)]
-pub struct OutgoingMessage {
-    pub to: String,
-    pub cc: String,
-    pub bcc: String,
-    pub subject: String,
-    pub body: String,
-    /// The thread and message this answers.
-    pub reply_thread_id: Option<String>,
-    pub reply_message_id: Option<String>,
+pub fn scheme_name(scheme: ffi::SecurityScheme) -> String {
+    match scheme {
+        ffi::SecurityScheme::Smime => "smime",
+        ffi::SecurityScheme::OpenPgp => "openPgp",
+    }
+    .into()
 }
 
-impl From<OutgoingMessage> for ffi::OutgoingMessage {
-    fn from(message: OutgoingMessage) -> Self {
-        let reply =
-            message
-                .reply_thread_id
-                .zip(message.reply_message_id)
-                .map(|(thread_id, message_id)| ffi::ReplyRef {
-                    thread_id,
-                    message_id,
-                    references: Vec::new(),
-                });
-        ffi::OutgoingMessage {
-            to: message.to,
-            cc: message.cc,
-            bcc: message.bcc,
-            subject: message.subject,
-            body: message.body,
-            html: None,
-            files: Vec::new(),
-            kept: Vec::new(),
-            reply,
-            from: None,
-            reply_to: None,
-            protection: None,
-        }
+pub fn scheme_named(name: &str) -> Result<ffi::SecurityScheme> {
+    match name {
+        "smime" => Ok(ffi::SecurityScheme::Smime),
+        "openPgp" => Ok(ffi::SecurityScheme::OpenPgp),
+        _ => Err(Error::from_reason("invalid: There is no such protection.")),
     }
 }
 
@@ -497,7 +529,7 @@ mod tests {
         let label = mailbox_named("label:Work/label:a").unwrap();
         assert_eq!(mailbox_name(&label).as_deref(), Some("label:Work/label:a"));
         assert!(mailbox_named("nowhere").is_err());
-        assert_eq!(mailbox_name(&ffi::Mailbox::Snoozed), None);
+        assert_eq!(mailbox_name(&ffi::Mailbox::Reminders), None);
     }
 
     #[test]
@@ -520,23 +552,6 @@ mod tests {
         assert!(server(0, "tls").is_err());
         assert!(server(70_000, "tls").is_err());
         assert!(server(993, "none").is_err());
-    }
-
-    #[test]
-    fn a_reply_needs_both_its_thread_and_message() {
-        let message = |thread: Option<&str>, id: Option<&str>| {
-            ffi::OutgoingMessage::from(OutgoingMessage {
-                to: "a@example.com".into(),
-                cc: String::new(),
-                bcc: String::new(),
-                subject: String::new(),
-                body: String::new(),
-                reply_thread_id: thread.map(Into::into),
-                reply_message_id: id.map(Into::into),
-            })
-        };
-        assert!(message(Some("t"), Some("<m>")).reply.is_some());
-        assert!(message(Some("t"), None).reply.is_none());
     }
 
     #[test]

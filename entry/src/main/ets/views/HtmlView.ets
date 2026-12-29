@@ -1,5 +1,6 @@
 import { webview } from '@kit.ArkWeb';
 import { common } from '@kit.AbilityKit';
+import { preferences } from 'libhitechcloud_mail_harmony.so';
 import { emailPage, hasRemotePictures, opensOutside } from '../mail/Html';
 
 /**
@@ -9,7 +10,8 @@ import { emailPage, hasRemotePictures, opensOutside } from '../mail/Html';
 @Component
 export struct HtmlView {
   @Prop html: string;
-  @State private pictures: boolean = false;
+  /** Whether the reader asked for its pictures, here or for every email in Settings. */
+  @State private pictures: boolean = preferences().loadImages;
 
   build() {
     Column({ space: 8 }) {

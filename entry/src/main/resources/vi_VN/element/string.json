@@ -98,7 +98,7 @@
     },
     {
       "name": "needs_oauth",
-      "value": "%s chỉ cho ứng dụng đăng nhập qua trang riêng của họ, ứng dụng này chưa hỗ trợ."
+      "value": "%s chỉ cho ứng dụng đăng nhập qua trang riêng của họ. Hãy dùng nút ở trên."
     },
     {
       "name": "wrong_password",
@@ -207,10 +207,6 @@
     {
       "name": "message_unsure",
       "value": "Mất kết nối khi đang gửi. Hãy xem mục Đã gửi trước khi gửi lại."
-    },
-    {
-      "name": "discard_message",
-      "value": "Bỏ thư này?"
     },
     {
       "name": "discard",
@@ -322,7 +318,7 @@
     },
     {
       "name": "error_signed_out",
-      "value": "Máy chủ từ chối mật khẩu của tài khoản này. Hãy gỡ rồi thêm lại tài khoản."
+      "value": "Máy chủ từ chối đăng nhập của tài khoản này. Hãy gỡ rồi thêm lại tài khoản."
     },
     {
       "name": "error_app_password",
@@ -339,6 +335,338 @@
     {
       "name": "error_not_found",
       "value": "Thư này không còn nữa."
+    },
+    {
+      "name": "all_inboxes",
+      "value": "Tất cả hộp thư đến"
+    },
+    {
+      "name": "some_accounts_failed",
+      "value": "Không đọc được một số tài khoản."
+    },
+    {
+      "name": "snoozed",
+      "value": "Đã hoãn"
+    },
+    {
+      "name": "snooze",
+      "value": "Hoãn lại"
+    },
+    {
+      "name": "unsnooze",
+      "value": "Đưa lại hộp thư đến"
+    },
+    {
+      "name": "snooze_until",
+      "value": "Hoãn đến"
+    },
+    {
+      "name": "snooze_later_today",
+      "value": "Cuối ngày hôm nay"
+    },
+    {
+      "name": "snooze_three_hours",
+      "value": "Sau ba giờ nữa"
+    },
+    {
+      "name": "snooze_tomorrow",
+      "value": "Ngày mai"
+    },
+    {
+      "name": "snooze_tomorrow_evening",
+      "value": "Tối mai"
+    },
+    {
+      "name": "snooze_weekend",
+      "value": "Cuối tuần này"
+    },
+    {
+      "name": "snooze_next_week",
+      "value": "Tuần sau"
+    },
+    {
+      "name": "remind_three_days",
+      "value": "Nếu sau ba ngày không ai trả lời"
+    },
+    {
+      "name": "remind_week",
+      "value": "Nếu sau một tuần không ai trả lời"
+    },
+    {
+      "name": "another_time",
+      "value": "Thời điểm khác…"
+    },
+    {
+      "name": "time_passed",
+      "value": "Thời điểm này đã qua."
+    },
+    {
+      "name": "star",
+      "value": "Gắn sao"
+    },
+    {
+      "name": "unstar",
+      "value": "Bỏ gắn sao"
+    },
+    {
+      "name": "mark_read",
+      "value": "Đánh dấu đã đọc"
+    },
+    {
+      "name": "mark_unread",
+      "value": "Đánh dấu chưa đọc"
+    },
+    {
+      "name": "report_spam",
+      "value": "Báo thư rác"
+    },
+    {
+      "name": "not_spam",
+      "value": "Không phải thư rác"
+    },
+    {
+      "name": "untrash",
+      "value": "Khôi phục"
+    },
+    {
+      "name": "move_to",
+      "value": "Chuyển đến…"
+    },
+    {
+      "name": "no_folders",
+      "value": "Tài khoản này không có thư mục nào khác."
+    },
+    {
+      "name": "block_sender",
+      "value": "Chặn người gửi"
+    },
+    {
+      "name": "block",
+      "value": "Chặn"
+    },
+    {
+      "name": "block_detail",
+      "value": "Thư của họ rời khỏi hộp thư đến, từ nay về sau. Bạn có thể bỏ chặn trong Cài đặt."
+    },
+    {
+      "name": "unblock",
+      "value": "Bỏ chặn"
+    },
+    {
+      "name": "blocked_senders",
+      "value": "Người gửi bị chặn"
+    },
+    {
+      "name": "unsubscribe",
+      "value": "Huỷ đăng ký nhận thư"
+    },
+    {
+      "name": "more",
+      "value": "Thêm"
+    },
+    {
+      "name": "reply_all",
+      "value": "Trả lời tất cả"
+    },
+    {
+      "name": "forward",
+      "value": "Chuyển tiếp"
+    },
+    {
+      "name": "draft",
+      "value": "Thư nháp"
+    },
+    {
+      "name": "save_draft",
+      "value": "Lưu nháp"
+    },
+    {
+      "name": "delete_draft",
+      "value": "Xoá thư nháp"
+    },
+    {
+      "name": "draft_saved",
+      "value": "Đã lưu vào Thư nháp"
+    },
+    {
+      "name": "keep_message",
+      "value": "Giữ thư này làm thư nháp?"
+    },
+    {
+      "name": "attach",
+      "value": "Đính kèm tệp"
+    },
+    {
+      "name": "files_too_large",
+      "value": "Tổng các tệp tối đa 25 MB. Một số tệp không được thêm."
+    },
+    {
+      "name": "sign",
+      "value": "Ký"
+    },
+    {
+      "name": "encrypt",
+      "value": "Mã hoá"
+    },
+    {
+      "name": "include_quote",
+      "value": "Kèm thư trước"
+    },
+    {
+      "name": "signature_added",
+      "value": "Chữ ký của bạn được thêm bên dưới."
+    },
+    {
+      "name": "send_later",
+      "value": "Gửi sau"
+    },
+    {
+      "name": "scheduled_for",
+      "value": "Sẽ gửi vào %s, khi ứng dụng được mở vào lúc đó hoặc sau đó."
+    },
+    {
+      "name": "scheduled",
+      "value": "Sẽ gửi sau"
+    },
+    {
+      "name": "dont_send",
+      "value": "Không gửi nữa"
+    },
+    {
+      "name": "sending",
+      "value": "Đang gửi…"
+    },
+    {
+      "name": "undo",
+      "value": "Hoàn tác"
+    },
+    {
+      "name": "undo_too_late",
+      "value": "Thư đã được gửi đi rồi."
+    },
+    {
+      "name": "undo_send",
+      "value": "Hoàn tác gửi thư"
+    },
+    {
+      "name": "off",
+      "value": "Tắt"
+    },
+    {
+      "name": "seconds",
+      "value": "%d giây"
+    },
+    {
+      "name": "settings",
+      "value": "Cài đặt"
+    },
+    {
+      "name": "writing",
+      "value": "Soạn thư"
+    },
+    {
+      "name": "reading",
+      "value": "Đọc thư"
+    },
+    {
+      "name": "quote_replies",
+      "value": "Trích thư khi trả lời"
+    },
+    {
+      "name": "always_pictures",
+      "value": "Luôn tải hình ảnh"
+    },
+    {
+      "name": "always_pictures_detail",
+      "value": "Người gửi có thể biết khi bạn mở thư của họ."
+    },
+    {
+      "name": "gravatar",
+      "value": "Ảnh từ Gravatar"
+    },
+    {
+      "name": "gravatar_detail",
+      "value": "Gravatar nhận một mã tạo từ địa chỉ người gửi."
+    },
+    {
+      "name": "website_icons",
+      "value": "Biểu tượng từ trang web người gửi"
+    },
+    {
+      "name": "website_icons_detail",
+      "value": "Cho người gửi không có logo đã xác minh. Trang web thấy địa chỉ IP của bạn."
+    },
+    {
+      "name": "signature",
+      "value": "Chữ ký"
+    },
+    {
+      "name": "signature_hint",
+      "value": "Thêm bên dưới nội dung bạn viết"
+    },
+    {
+      "name": "save",
+      "value": "Lưu"
+    },
+    {
+      "name": "certificate",
+      "value": "Chứng thư S/MIME"
+    },
+    {
+      "name": "no_certificate",
+      "value": "Có chứng thư cho địa chỉ này, bạn ký được thư gửi đi và đọc được thư mã hoá gửi cho bạn."
+    },
+    {
+      "name": "choose_certificate",
+      "value": "Chọn tệp .p12 hoặc .pfx"
+    },
+    {
+      "name": "certificate_password",
+      "value": "Mật khẩu của tệp"
+    },
+    {
+      "name": "import_certificate",
+      "value": "Nhập"
+    },
+    {
+      "name": "not_certificate",
+      "value": "Tệp quá lớn, không phải chứng thư."
+    },
+    {
+      "name": "certificate_detail",
+      "value": "Do %1$s cấp, hết hạn %2$s"
+    },
+    {
+      "name": "always_sign",
+      "value": "Ký mọi thư"
+    },
+    {
+      "name": "always_encrypt",
+      "value": "Mã hoá mọi thư"
+    },
+    {
+      "name": "always_encrypt_detail",
+      "value": "Chỉ dùng được với người từng gửi thư có chữ ký cho bạn."
+    },
+    {
+      "name": "remove_certificate",
+      "value": "Gỡ chứng thư"
+    },
+    {
+      "name": "remove_certificate_detail",
+      "value": "Thiết bị này sẽ không đọc được thư mã hoá cho chứng thư này nữa. Hãy giữ lại tệp gốc."
+    },
+    {
+      "name": "sign_in_google",
+      "value": "Đăng nhập bằng Google"
+    },
+    {
+      "name": "sign_in_microsoft",
+      "value": "Đăng nhập bằng Microsoft"
+    },
+    {
+      "name": "or_password",
+      "value": "hoặc bằng mật khẩu"
     }
   ]
 }

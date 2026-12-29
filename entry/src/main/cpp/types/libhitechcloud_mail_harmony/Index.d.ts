@@ -5,6 +5,8 @@ export interface Account {
   email: string;
   name: string;
   isDefault: boolean;
+  /** 'google' or 'microsoft' when it signs in on the provider's page, else none. */
+  provider?: string;
 }
 
 export interface MailServer {
@@ -29,13 +31,15 @@ export interface Discovery {
 }
 
 export interface MailboxEntry {
-  /** 'inbox', 'starred', 'important', 'drafts', 'sent', 'done', 'allMail', 'spam', 'trash' or 'label:<id>'. */
+  /** 'inbox', 'starred', 'important', 'snoozed', 'drafts', 'sent', 'done', 'allMail', 'spam', 'trash' or 'label:<id>'. */
   mailbox: string;
   name?: string;
 }
 
 export interface ThreadRow {
   id: string;
+  /** The account it is in, where several are listed together. */
+  accountId?: string;
   sender: string;
   senderAddress?: string;
   subject: string;
@@ -82,12 +86,12 @@ export interface Security {
 }
 
 export interface Message {
+  /** What startAnswer finds it by. */
   key: string;
   from: Person;
   to: Person[];
   cc: Person[];
   replyTo?: Person;
-  messageId: string;
   timestampMs: number;
   snippet: string;
   text: string;
@@ -95,6 +99,8 @@ export interface Message {
   attachments: Attachment[];
   authenticity: string;
   unread: boolean;
+  /** A link that leaves the mailing list it came from. */
+  unsubscribe?: string;
   security?: Security;
 }
 
@@ -114,14 +120,107 @@ export interface SenderPicture {
   mark?: VerifiedMark;
 }
 
+export interface OutgoingFile {
+  name: string;
+  mime: string;
+  bytes: Uint8Array;
+}
+
+/** What a message answers: given with an answer or a draft, and handed back as it was. */
+export interface ReplyRef {
+  threadId: string;
+  messageId: string;
+  references: string[];
+}
+
+export interface Protection {
+  sign: boolean;
+  encrypt: boolean;
+  /** 'smime' or 'openPgp'. */
+  scheme: string;
+}
+
 export interface OutgoingMessage {
   to: string;
   cc: string;
   bcc: string;
   subject: string;
+  /** What was written, without the signature and the quote. */
   body: string;
-  replyThreadId?: string;
-  replyMessageId?: string;
+  /** The signature's HTML. */
+  signature?: string;
+  quoted?: string;
+  files: OutgoingFile[];
+  kept: Attachment[];
+  reply?: ReplyRef;
+  protection?: Protection;
+}
+
+/** What the composer opens with: a new message, an answer or a saved draft. */
+export interface Start {
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  body: string;
+  signature?: string;
+  quoted?: string;
+  kept: Attachment[];
+  reply?: ReplyRef;
+  draftId?: string;
+  /** None for an account with neither a certificate nor a key. */
+  protection?: Protection;
+}
+
+export interface HeldSend {
+  id: number;
+  /** When to call deliver: until then undoSend takes it back. */
+  deliverAtMs: number;
+}
+
+export interface Scheduled {
+  draftId: string;
+  atMs: number;
+  subject: string;
+}
+
+export interface AllInboxes {
+  threads: ThreadRow[];
+  failedAccounts: number;
+}
+
+export interface SnoozeTime {
+  /** 'laterToday', 'inThreeHours', 'tomorrow', 'tomorrowEvening', 'thisWeekend', 'nextWeek', 'noReplyInThreeDays' or 'noReplyInAWeek'. */
+  kind: string;
+  untilMs: number;
+  onlyIfNoReply: boolean;
+}
+
+export interface SignIn {
+  id: string;
+  url: string;
+}
+
+export interface Certificate {
+  name: string;
+  addresses: string[];
+  issuer: string;
+  expiresMs: number;
+  fingerprint: string;
+}
+
+export interface AccountSecurity {
+  certificate?: Certificate;
+  sign: boolean;
+  encrypt: boolean;
+}
+
+export interface Preferences {
+  loadImages: boolean;
+  quoteReplies: boolean;
+  undoSendSeconds: number;
+  gravatar: boolean;
+  websiteIcons: boolean;
 }
 
 export const coreVersion: () => string;
@@ -141,7 +240,46 @@ export const readThread: (accountId: string, threadId: string) => Promise<MailTh
 export const apply: (accountId: string, threadId: string, action: string) => Promise<boolean>;
 export const senderPicture: (address: string, authenticity: string, pixels: number) => Promise<SenderPicture | null>;
 export const downloadAttachment: (accountId: string, messageId: string, attachmentId: string) => Promise<Uint8Array>;
-/** 'sent', 'waiting' or 'unsure'. */
-export const send: (accountId: string, message: OutgoingMessage) => Promise<string>;
 export const catchUp: (accountId: string) => Promise<void>;
 export const resumeUnsent: (accountId: string) => Promise<void>;
+
+export const cachedAllInboxes: () => Promise<ThreadRow[]>;
+export const allInboxes: (perAccount: number) => Promise<AllInboxes>;
+export const snoozeTimes: () => SnoozeTime[];
+export const snooze: (accountId: string, threadId: string, untilMs: number, onlyIfNoReply: boolean) => Promise<void>;
+export const unsnooze: (accountId: string, threadId: string) => Promise<void>;
+/** Whether any snoozed mail came back. */
+export const doDue: (accountId: string) => Promise<boolean>;
+export const blockSender: (accountId: string, address: string) => Promise<void>;
+export const unblockSender: (accountId: string, address: string) => Promise<void>;
+export const blockedSenders: (accountId: string) => Promise<string[]>;
+export const moveTo: (accountId: string, threadId: string, to: string, from: string) => Promise<void>;
+
+export const startMessage: (accountId: string) => Promise<Start>;
+/** kind: 'reply', 'replyAll' or 'forward'. */
+export const startAnswer: (accountId: string, threadId: string, messageKey: string, kind: string, dateText: string) => Promise<Start>;
+export const openDraft: (accountId: string, threadId: string) => Promise<Start>;
+export const saveDraft: (accountId: string, draftId: string | undefined, message: OutgoingMessage) => Promise<string>;
+export const deleteDraft: (accountId: string, draftId: string) => Promise<void>;
+export const queueSend: (accountId: string, message: OutgoingMessage, draftId?: string) => Promise<HeldSend>;
+export const undoSend: (id: number) => Promise<boolean>;
+/** 'sent', 'waiting', 'unsure' or 'gone'. */
+export const deliver: (id: number) => Promise<string>;
+export const sendLaterTimes: () => number[];
+export const scheduleSend: (accountId: string, message: OutgoingMessage, draftId: string | undefined, atMs: number) => Promise<Scheduled>;
+export const scheduledSends: (accountId: string) => Promise<Scheduled[]>;
+export const cancelScheduled: (accountId: string, draftId: string) => Promise<void>;
+export const suggestContacts: (accountId: string, query: string, present: string[]) => Promise<Person[]>;
+
+/** provider: 'google' or 'microsoft'. */
+export const beginSignIn: (provider: string, accountId?: string) => Promise<SignIn>;
+export const finishSignIn: (provider: string, id: string, callback: string) => Promise<Account>;
+export const cancelSignIn: (id: string) => void;
+export const accountSecurity: (accountId: string) => Promise<AccountSecurity>;
+export const importCertificate: (accountId: string, file: Uint8Array, password: string) => Promise<Certificate>;
+export const removeCertificate: (accountId: string) => Promise<void>;
+export const setDefaultProtection: (accountId: string, sign: boolean, encrypt: boolean) => Promise<void>;
+export const signatureText: (accountId: string) => Promise<string>;
+export const setSignatureText: (accountId: string, text: string) => Promise<void>;
+export const preferences: () => Preferences;
+export const setPreferences: (preferences: Preferences) => Promise<void>;

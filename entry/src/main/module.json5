@@ -22,7 +22,15 @@
         "startWindowIcon": "$media:app_icon",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
-        "skills": [{ "entities": ["entity.system.home"], "actions": ["action.system.home"] }]
+        "skills": [
+          { "entities": ["entity.system.home"], "actions": ["action.system.home"] },
+          // Where HiTechCloud ID sends the browser back after a Google or Microsoft sign-in.
+          {
+            "entities": ["entity.system.browsable"],
+            "actions": ["ohos.want.action.viewData"],
+            "uris": [{ "scheme": "vn.hitechcloud.mail" }]
+          }
+        ]
       }
     ]
   }
