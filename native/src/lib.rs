@@ -6,7 +6,11 @@
 
 #[cfg(target_env = "ohos")]
 mod asset;
-mod types;
+pub mod compose;
+#[cfg(test)]
+mod no_runtime;
+pub mod settings;
+pub mod types;
 
 use std::sync::{Arc, OnceLock};
 
@@ -65,6 +69,9 @@ fn secrets() -> Option<Arc<dyn SecretStore>> {
     None
 }
 
+/// The engine's client id for signing in through HiTechCloud ID.
+const HITECHCLOUD_ID: &str = "hitechcloud-mail";
+
 /// The engine's version.
 #[napi]
 pub fn core_version() -> String {
@@ -82,11 +89,11 @@ pub async fn open(data_dir: String, cache_dir: String) -> Result<()> {
         if ENGINE.get().is_some() {
             return Ok(());
         }
-        // No Google or Microsoft client: those sign-ins are not in this app yet.
+        // Google and Microsoft sign in through HiTechCloud ID, which has the clients.
         let config = EngineConfig {
-            google_client_id: None,
+            google_client_id: Some(HITECHCLOUD_ID.into()),
             google_client_secret: None,
-            microsoft_client_id: None,
+            microsoft_client_id: Some(HITECHCLOUD_ID.into()),
             push: false,
             inbox_categories: false,
         };
@@ -258,52 +265,104 @@ pub async fn download_attachment(
     .await
 }
 
-/// Sends a message: `sent`, `waiting` for the connection (`catch_up` sends it), or `unsure`
-/// (it may have gone: never sent again by itself). A message the server refused is taken
-/// back, so the app still has the only one, and is an error. Network.
-#[napi]
-pub async fn send(account_id: String, message: OutgoingMessage) -> Result<String> {
-    ask(move |engine| {
-        use hitechcloud_mail_ffi::SendOutcome;
-        let send = engine.queue_send(account_id.clone(), message.into(), None)?;
-        match send.deliver() {
-            SendOutcome::Sent => Ok("sent".into()),
-            SendOutcome::WaitingForConnection => {
-                engine.wait_for_connection(send);
-                Ok("waiting".into())
-            }
-            SendOutcome::MaybeSent { .. } | SendOutcome::NotWaiting => Ok("unsure".into()),
-            SendOutcome::Refused { message } => {
-                send.undo();
-                Err(HiTechCloudMailError::Invalid { message })
-            }
-            SendOutcome::SignedOut => {
-                send.undo();
-                Err(HiTechCloudMailError::SignedOut {
-                    account_id: Some(account_id),
-                })
-            }
-        }
-    })
-    .await
-}
-
 /// Makes the changes and sends the messages that waited for the connection. Network.
 #[napi]
 pub async fn catch_up(account_id: String) -> Result<()> {
     ask(move |engine| engine.catch_up(account_id).map(|_| ())).await
 }
 
-/// Sends what an earlier run of the app left unsent: once when the app starts. Network.
+/// Every account's inbox together, as kept. Disk.
 #[napi]
-pub async fn resume_unsent(account_id: String) -> Result<()> {
-    ask(move |engine| {
-        for send in engine.unsent(account_id)?.to_send {
-            if send.deliver() == hitechcloud_mail_ffi::SendOutcome::WaitingForConnection {
-                engine.wait_for_connection(send);
-            }
-        }
-        Ok(())
+pub async fn cached_all_inboxes() -> Result<Vec<ThreadRow>> {
+    ask(|engine| {
+        let rows = engine.cached_all_inboxes()?;
+        Ok(rows.into_iter().map(ThreadRow::from).collect())
     })
     .await
+}
+
+/// The newest `per_account` threads of every account's inbox. Network.
+#[napi]
+pub async fn all_inboxes(per_account: u32) -> Result<AllInboxes> {
+    ask(move |engine| {
+        let page = engine.all_inboxes(per_account)?;
+        Ok(AllInboxes {
+            threads: page.threads.into_iter().map(ThreadRow::from).collect(),
+            failed_accounts: page.failed_accounts,
+        })
+    })
+    .await
+}
+
+/// The times offered to snooze until, for now.
+#[napi]
+pub fn snooze_times() -> Vec<SnoozeTime> {
+    let times = hitechcloud_mail_ffi::snooze_times();
+    times.into_iter().map(SnoozeTime::from).collect()
+}
+
+#[napi]
+pub async fn snooze(
+    account_id: String,
+    thread_id: String,
+    until_ms: i64,
+    only_if_no_reply: bool,
+) -> Result<()> {
+    ask(move |engine| engine.snooze(account_id, thread_id, until_ms, only_if_no_reply)).await
+}
+
+/// Back in the inbox now. Network.
+#[napi]
+pub async fn unsnooze(account_id: String, thread_id: String) -> Result<()> {
+    ask(move |engine| engine.unsnooze(account_id, thread_id)).await
+}
+
+/// What is due: snoozed mail back in the inbox and messages to send later sent. Whether any
+/// came back. Network.
+#[napi]
+pub async fn do_due(account_id: String) -> Result<bool> {
+    ask(move |engine| {
+        engine.send_due(account_id.clone())?;
+        Ok(!engine.wake_due(account_id)?.is_empty())
+    })
+    .await
+}
+
+/// Blocks a sender: their mail leaves the inbox, now and from now on. Network.
+#[napi]
+pub async fn block_sender(account_id: String, address: String) -> Result<()> {
+    ask(move |engine| {
+        engine.block_sender(
+            account_id,
+            address,
+            None,
+            hitechcloud_mail_ffi::Mailbox::Inbox,
+        )
+    })
+    .await
+}
+
+#[napi]
+pub async fn unblock_sender(account_id: String, address: String) -> Result<()> {
+    ask(move |engine| engine.unblock_sender(account_id, address, None)).await
+}
+
+#[napi]
+pub async fn blocked_senders(account_id: String) -> Result<Vec<String>> {
+    ask(move |engine| engine.blocked_senders(account_id)).await
+}
+
+/// Moves a thread from `from` to a label or folder (`label:<id>`). Network.
+#[napi]
+pub async fn move_to(
+    account_id: String,
+    thread_id: String,
+    to: String,
+    from: String,
+) -> Result<()> {
+    let from = mailbox_named(&from)?;
+    let hitechcloud_mail_ffi::Mailbox::Label { id } = mailbox_named(&to)? else {
+        return Err(Error::from_reason("invalid: Choose a folder."));
+    };
+    ask(move |engine| engine.move_to_label(account_id, thread_id, id, from)).await
 }

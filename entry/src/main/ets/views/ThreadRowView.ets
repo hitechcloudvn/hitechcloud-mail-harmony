@@ -5,6 +5,8 @@ import { AvatarView } from './AvatarView';
 @Component
 export struct ThreadRowView {
   @ObjectLink row: RowState;
+  /** The account it is in, where several are listed together. */
+  @Prop account: string = '';
 
   build() {
     Row({ space: 12 }) {
@@ -47,6 +49,13 @@ export struct ThreadRowView {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
+        if (this.account.length > 0) {
+          Text(this.account)
+            .fontSize(11)
+            .fontColor($r('app.color.accent'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
@@ -61,6 +70,8 @@ export struct ThreadRowView {
 @Observed
 export class RowState {
   readonly id: string;
+  readonly accountId: string;
+  readonly timestampMs: number;
   readonly sender: string;
   readonly address: string;
   readonly authenticity: string;
@@ -72,8 +83,10 @@ export class RowState {
   unread: boolean;
   starred: boolean;
 
-  constructor(row: ThreadRow) {
+  constructor(row: ThreadRow, accountId: string) {
     this.id = row.id;
+    this.accountId = row.accountId ?? accountId;
+    this.timestampMs = row.timestampMs;
     this.sender = row.sender;
     this.address = row.senderAddress ?? '';
     this.authenticity = row.authenticity;
@@ -86,8 +99,13 @@ export class RowState {
     this.starred = row.starred;
   }
 
+  /** Whether it is the thread of `other`, maybe read again since. */
+  is(other: RowState): boolean {
+    return this.id === other.id && this.accountId === other.accountId;
+  }
+
   /** What makes a row another one to the list. */
   get key(): string {
-    return `${this.id} ${this.count} ${this.date} ${this.unread} ${this.starred} ${this.hasAttachments}`;
+    return `${this.accountId} ${this.id} ${this.count} ${this.date} ${this.unread} ${this.starred} ${this.hasAttachments}`;
   }
 }

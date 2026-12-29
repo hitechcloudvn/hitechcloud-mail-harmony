@@ -1,30 +1,38 @@
 import {
   Account,
+  allInboxes,
   apply,
+  cachedAllInboxes,
   cachedThreads,
   catchUp,
-  coreVersion,
+  doDue,
   loadMore,
   MailboxEntry,
   mailboxes,
   refreshMailbox,
-  removeAccount,
   search,
-  ThreadPage as Page
+  snooze,
+  ThreadPage as Page,
+  ThreadRow,
+  unsnooze
 } from 'libhitechcloud_mail_harmony.so';
 import { MailError } from '../mail/MailError';
 import { mailboxName } from '../mail/Names';
-import { Draft, emptyDraft } from '../mail/Reply';
+import { Compose } from '../mail/Compose';
+import { snoozeChoices } from '../mail/Snoozes';
+import { TimeChoice, TimeSheet } from '../views/TimeSheet';
 import { RowState, ThreadRowView } from '../views/ThreadRowView';
 import { ThreadParams } from './ThreadPage';
 
 const INBOX: MailboxEntry = { mailbox: 'inbox' };
+/** Shown as the account: every account's inbox together. */
+const ALL = '';
+/** How many more of each account's threads a page of ALL has. */
+const PAGE = 50;
 
 @Component
 export struct MailboxPage {
   @Prop @Watch('accountsChanged') accounts: Account[];
-  changed: () => void = () => {
-  };
   @Consume('pages') pages: NavPathStack;
   @State private accountId: string = '';
   @State private entry: MailboxEntry = INBOX;
@@ -36,19 +44,29 @@ export struct MailboxPage {
   @State private menu: boolean = false;
   /** What is searched for; empty shows the mailbox. */
   @State private query: string = '';
+  /** The thread a time is being chosen for. */
+  @State private snoozing: boolean = false;
+  private toSnooze: RowState | undefined = undefined;
   private nextPage: string | undefined = undefined;
+  /** How many of each account's threads ALL lists. */
+  private perAccount: number = PAGE;
   /** Counts what the list shows, so that an answer about an earlier list is dropped. */
   private showing: number = 0;
   /** Which of those a refresh is under way for: Refresh asks for one of its own when it starts to spin. */
   private refreshingFor: number = 0;
 
   aboutToAppear(): void {
-    const account = this.accounts.find((one: Account) => one.isDefault) ?? this.accounts[0];
-    this.show(account.id, INBOX);
+    if (this.accounts.length > 1) {
+      this.show(ALL, INBOX);
+    } else {
+      this.show(this.accounts[0].id, INBOX);
+    }
   }
 
   private accountsChanged(): void {
-    if (this.accounts.length > 0 && !this.accounts.some((one: Account) => one.id === this.accountId)) {
+    const there = this.accountId === ALL ? this.accounts.length > 1 :
+      this.accounts.some((one: Account) => one.id === this.accountId);
+    if (this.accounts.length > 0 && !there) {
       this.show(this.accounts[0].id, INBOX);
     }
   }
@@ -64,12 +82,13 @@ export struct MailboxPage {
     this.query = '';
     this.rows = [];
     this.nextPage = undefined;
+    this.perAccount = PAGE;
     this.notice = '';
     this.listMailboxes();
     try {
-      const kept = await cachedThreads(accountId, entry.mailbox);
+      const kept = accountId === ALL ? await cachedAllInboxes() : await cachedThreads(accountId, entry.mailbox);
       if (showing === this.showing) {
-        this.rows = kept.map((row) => new RowState(row));
+        this.rows = kept.map((row) => new RowState(row, accountId));
       }
     } catch (_) {
       // Refreshing says what is wrong.
@@ -81,6 +100,9 @@ export struct MailboxPage {
 
   private async listMailboxes(): Promise<void> {
     const accountId = this.accountId;
+    if (accountId === ALL) {
+      return;
+    }
     try {
       const entries = await mailboxes(accountId);
       if (accountId === this.accountId) {
@@ -89,6 +111,58 @@ export struct MailboxPage {
     } catch (_) {
       // The menu then offers the inbox alone.
     }
+  }
+
+  /** The accounts the list is of. */
+  private listed(): string[] {
+    return this.accountId === ALL ? this.accounts.map((one: Account) => one.id) : [this.accountId];
+  }
+
+  /** Sends and makes what waited, and what is due by now. */
+  private async catchUp(): Promise<void> {
+    await Promise.all(this.listed().map(async (id: string) => {
+      try {
+        await catchUp(id);
+        await doDue(id);
+      } catch (_) {
+        // Refreshing says what is wrong.
+      }
+    }));
+  }
+
+  private async readPage(query: string): Promise<Page> {
+    if (this.accountId !== ALL) {
+      return query.length > 0 ? search(this.accountId, query) : refreshMailbox(this.accountId, this.entry.mailbox);
+    }
+    if (query.length === 0) {
+      const all = await allInboxes(this.perAccount);
+      if (all.failedAccounts > 0) {
+        this.notice = $r('app.string.some_accounts_failed');
+      }
+      return { threads: all.threads, nextPage: all.threads.length >= this.perAccount ? 'more' : undefined };
+    }
+    // Every account's first page of answers, newest first; an account that fails is said.
+    let threads: ThreadRow[] = [];
+    let failed: Error | undefined = undefined;
+    const ids = this.listed();
+    const pages = await Promise.all(ids.map((id: string) => search(id, query).catch((error: Error) => {
+      failed = error;
+      return undefined;
+    })));
+    pages.forEach((page: Page | undefined, at: number) => {
+      page?.threads.forEach((row: ThreadRow) => {
+        row.accountId = ids[at];
+        threads.push(row);
+      });
+    });
+    if (failed !== undefined) {
+      if (pages.every((page: Page | undefined) => page === undefined)) {
+        throw failed as Error;
+      }
+      this.notice = $r('app.string.some_accounts_failed');
+    }
+    threads = threads.sort((a: ThreadRow, b: ThreadRow) => b.timestampMs - a.timestampMs);
+    return { threads: threads };
   }
 
   private async refresh(): Promise<void> {
@@ -101,16 +175,15 @@ export struct MailboxPage {
     this.refreshing = true;
     this.notice = '';
     try {
-      let page: Page;
-      if (this.query.length > 0) {
-        page = await search(accountId, this.query);
-      } else {
-        await catchUp(accountId).catch(() => {
-        });
-        page = await refreshMailbox(accountId, this.entry.mailbox);
+      if (this.query.length === 0) {
+        await this.catchUp();
       }
+      if (showing !== this.showing) {
+        return;
+      }
+      const page = await this.readPage(this.query);
       if (showing === this.showing) {
-        this.rows = page.threads.map((row) => new RowState(row));
+        this.rows = page.threads.map((row) => new RowState(row, accountId));
         this.nextPage = page.nextPage;
         this.listMailboxes();
       }
@@ -133,12 +206,25 @@ export struct MailboxPage {
     }
     const showing = this.showing;
     this.loadingMore = true;
+    const accountId = this.accountId;
     try {
-      const next = this.query.length > 0 ? await search(this.accountId, this.query, page) :
-        await loadMore(this.accountId, this.entry.mailbox, page);
+      let next: Page;
+      if (accountId === ALL) {
+        this.perAccount += PAGE;
+        next = await this.readPage('');
+      } else {
+        next = this.query.length > 0 ? await search(accountId, this.query, page) :
+          await loadMore(accountId, this.entry.mailbox, page);
+      }
       if (showing === this.showing) {
-        const shown = new Set(this.rows.map((row: RowState) => row.id));
-        this.rows = this.rows.concat(next.threads.filter((row) => !shown.has(row.id)).map((row) => new RowState(row)));
+        const read = next.threads.map((row) => new RowState(row, accountId));
+        const shown = new Set(this.rows.map((row: RowState) => `${row.accountId} ${row.id}`));
+        const added = read.filter((row: RowState) => !shown.has(`${row.accountId} ${row.id}`));
+        // ALL is read whole again, each account further back: in its order.
+        this.rows = accountId === ALL ? read : this.rows.concat(added);
+        if (added.length === 0) {
+          next.nextPage = undefined;
+        }
         this.nextPage = next.nextPage;
       }
     } catch (_) {
@@ -164,30 +250,58 @@ export struct MailboxPage {
   }
 
   /** Takes the row away at once, and puts it back if the change was refused. */
-  private async act(row: RowState, action: string): Promise<void> {
-    // By its id: refreshing meanwhile (the thread was open) made another row of it.
-    const at = this.rows.findIndex((one: RowState) => one.id === row.id);
+  private async leave(row: RowState, change: () => Promise<Object | void>): Promise<void> {
+    // Found again: refreshing meanwhile (the thread was open) made another row of it.
+    const at = this.rows.findIndex((one: RowState) => one.is(row));
     const showing = this.showing;
     if (at >= 0) {
       this.rows.splice(at, 1);
     }
     try {
-      await apply(this.accountId, row.id, action);
+      await change();
     } catch (error) {
-      if (at >= 0 && showing === this.showing && !this.rows.some((one: RowState) => one.id === row.id)) {
+      if (at >= 0 && showing === this.showing && !this.rows.some((one: RowState) => one.is(row))) {
         this.rows.splice(Math.min(at, this.rows.length), 0, row);
       }
       this.toast(MailError.from((error as Error).message).text);
     }
   }
 
+  private act(row: RowState, action: string): void {
+    this.leave(row, () => apply(row.accountId, row.id, action));
+  }
+
+  private snooze(row: RowState, choice: TimeChoice): void {
+    this.leave(row, () => snooze(row.accountId, row.id, choice.atMs, choice.onlyIfNoReply));
+  }
+
+  private unsnooze(row: RowState): void {
+    this.leave(row, () => unsnooze(row.accountId, row.id));
+  }
+
+  private askWhen(row: RowState): void {
+    this.toSnooze = row;
+    this.snoozing = true;
+  }
+
   private async star(row: RowState): Promise<void> {
     const starred = !row.starred;
     row.starred = starred;
     try {
-      await apply(this.accountId, row.id, starred ? 'star' : 'unstar');
+      await apply(row.accountId, row.id, starred ? 'star' : 'unstar');
     } catch (error) {
       row.starred = !starred;
+      this.toast(MailError.from((error as Error).message).text);
+    }
+  }
+
+  private async markRead(row: RowState, read: boolean): Promise<void> {
+    const before = row.unread;
+    row.unread = !read;
+    try {
+      await apply(row.accountId, row.id, read ? 'markRead' : 'markUnread');
+    } catch (error) {
+      row.unread = before;
       this.toast(MailError.from((error as Error).message).text);
     }
   }
@@ -197,48 +311,91 @@ export struct MailboxPage {
   }
 
   private openThread(row: RowState): void {
+    if (this.entry.mailbox === 'drafts' && this.query.length === 0) {
+      const draft: Compose = {
+        accountId: row.accountId,
+        kind: 'draft',
+        threadId: row.id,
+        closed: () => {
+          // Saved it is another draft on some servers, and sent or deleted it is gone.
+          if (this.entry.mailbox === 'drafts') {
+            this.refresh();
+          }
+        }
+      };
+      this.pages.pushPathByName('compose', draft);
+      return;
+    }
     const params: ThreadParams = {
-      accountId: this.accountId,
+      accountId: row.accountId,
+      mailbox: this.query.length > 0 ? 'allMail' : this.entry.mailbox,
       threadId: row.id,
       subject: row.subject,
       unread: row.unread,
       read: () => {
-        const shown = this.rows.find((one: RowState) => one.id === row.id) ?? row;
+        const shown = this.rows.find((one: RowState) => one.is(row)) ?? row;
         shown.unread = false;
       },
-      act: (action: string) => {
-        this.act(row, action);
+      leave: (change: () => Promise<Object | void>) => {
+        this.leave(row, change);
+      },
+      markUnread: () => {
+        this.markRead(this.rows.find((one: RowState) => one.is(row)) ?? row, false);
       }
     };
     this.pages.pushPathByName('thread', params);
   }
 
-  private email(): string {
-    return this.accounts.find((one: Account) => one.id === this.accountId)?.email ?? '';
+  private email(id: string): string {
+    return this.accounts.find((one: Account) => one.id === id)?.email ?? '';
   }
 
-  private askToRemove(): void {
-    const accountId = this.accountId;
-    this.getUIContext().showAlertDialog({
-      title: this.email(),
-      message: $r('app.string.remove_account_detail'),
-      primaryButton: {
-        value: $r('app.string.cancel'), action: () => {
-        }
-      },
-      secondaryButton: {
-        value: $r('app.string.remove'),
-        fontColor: $r('app.color.bad'),
-        action: () => {
-          removeAccount(accountId).then(() => {
-            this.menu = false;
-            this.changed();
-          }).catch((error: Error) => {
-            this.toast(MailError.from(error.message).text);
-          });
+  @Builder
+  private snoozeSheet() {
+    TimeSheet({
+      heading: $r('app.string.snooze_until'),
+      choices: snoozeChoices(),
+      chose: (choice: TimeChoice) => {
+        this.snoozing = false;
+        if (this.toSnooze !== undefined) {
+          this.snooze(this.toSnooze, choice);
         }
       }
-    });
+    })
+  }
+
+  @Builder
+  private rowMenu(row: RowState) {
+    Menu() {
+      MenuItem({ content: row.starred ? $r('app.string.unstar') : $r('app.string.star') }).onClick(() => {
+        this.star(row);
+      })
+      MenuItem({ content: row.unread ? $r('app.string.mark_read') : $r('app.string.mark_unread') }).onClick(() => {
+        this.markRead(row, row.unread);
+      })
+      if (this.entry.mailbox === 'snoozed') {
+        MenuItem({ content: $r('app.string.unsnooze') }).onClick(() => {
+          this.unsnooze(row);
+        })
+      } else if (this.entry.mailbox !== 'spam' && this.entry.mailbox !== 'trash') {
+        MenuItem({ content: $r('app.string.snooze') }).onClick(() => {
+          this.askWhen(row);
+        })
+      }
+      if (this.entry.mailbox === 'spam') {
+        MenuItem({ content: $r('app.string.not_spam') }).onClick(() => {
+          this.act(row, 'notSpam');
+        })
+      } else if (this.entry.mailbox === 'trash') {
+        MenuItem({ content: $r('app.string.untrash') }).onClick(() => {
+          this.act(row, 'untrash');
+        })
+      } else {
+        MenuItem({ content: $r('app.string.report_spam') }).onClick(() => {
+          this.act(row, 'spam');
+        })
+      }
+    }
   }
 
   @Builder
@@ -254,6 +411,18 @@ export struct MailboxPage {
         .accessibilityText($r('app.string.done'))
         .onClick(() => {
           this.act(row, 'done');
+        })
+      }
+      if (this.entry.mailbox === 'inbox') {
+        Button({ type: ButtonType.Circle }) {
+          Image($r('app.media.clock')).width(20).height(20).fillColor(Color.White)
+        }
+        .width(44)
+        .height(44)
+        .backgroundColor($r('app.color.warning'))
+        .accessibilityText($r('app.string.snooze'))
+        .onClick(() => {
+          this.askWhen(row);
         })
       }
       if (this.entry.mailbox !== 'trash') {
@@ -299,6 +468,12 @@ export struct MailboxPage {
     Scroll() {
       Column() {
         this.heading($r('app.string.accounts'))
+        if (this.accounts.length > 1) {
+          this.menuRow($r('app.string.all_inboxes'), this.accountId === ALL, () => {
+            this.menu = false;
+            this.show(ALL, INBOX);
+          })
+        }
         ForEach(this.accounts, (one: Account) => {
           this.menuRow(one.email, one.id === this.accountId, () => {
             this.menu = false;
@@ -309,21 +484,21 @@ export struct MailboxPage {
           this.menu = false;
           this.pages.pushPathByName('addAccount', undefined);
         })
-        this.menuRow($r('app.string.remove_account'), false, () => {
-          this.askToRemove();
+        this.menuRow($r('app.string.settings'), false, () => {
+          this.menu = false;
+          this.pages.pushPathByName('settings', undefined);
         })
-        this.heading($r('app.string.mailboxes'))
-        ForEach(this.entries.length > 0 ? this.entries : [INBOX], (one: MailboxEntry) => {
-          this.menuRow(mailboxName(one), one.mailbox === this.entry.mailbox, () => {
-            this.menu = false;
-            this.show(this.accountId, one);
-          })
-        }, (one: MailboxEntry) => `${one.mailbox} ${one.name ?? ''}`)
-        Text(`HiTechCloud Mail · ${coreVersion()}`)
-          .fontSize(12)
-          .fontColor($r('app.color.text_secondary'))
-          .margin({ top: 20, bottom: 32 })
+        if (this.accountId !== ALL) {
+          this.heading($r('app.string.mailboxes'))
+          ForEach(this.entries.length > 0 ? this.entries : [INBOX], (one: MailboxEntry) => {
+            this.menuRow(mailboxName(one), one.mailbox === this.entry.mailbox, () => {
+              this.menu = false;
+              this.show(this.accountId, one);
+            })
+          }, (one: MailboxEntry) => `${one.mailbox} ${one.name ?? ''}`)
+        }
       }
+      .padding({ bottom: 32 })
     }
     .align(Alignment.Top)
     .width('100%')
@@ -349,16 +524,18 @@ export struct MailboxPage {
             backgroundColor: $r('app.color.background')
           })
           Column() {
-            Text(mailboxName(this.entry))
+            Text(this.accountId === ALL ? $r('app.string.all_inboxes') : mailboxName(this.entry))
               .fontSize(20)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.text_primary'))
               .maxLines(1)
-            Text(this.email())
-              .fontSize(12)
-              .fontColor($r('app.color.text_secondary'))
-              .maxLines(1)
-              .textOverflow({ overflow: TextOverflow.Ellipsis })
+            if (this.accountId !== ALL) {
+              Text(this.email(this.accountId))
+                .fontSize(12)
+                .fontColor($r('app.color.text_secondary'))
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
+            }
           }
           .alignItems(HorizontalAlign.Start)
           .layoutWeight(1)
@@ -381,7 +558,7 @@ export struct MailboxPage {
           List() {
             ForEach(this.rows, (row: RowState) => {
               ListItem() {
-                ThreadRowView({ row: row })
+                ThreadRowView({ row: row, account: this.accountId === ALL ? this.email(row.accountId) : '' })
               }
               .swipeAction({ end: () => {
                 this.swipe(row);
@@ -389,9 +566,7 @@ export struct MailboxPage {
               .onClick(() => {
                 this.openThread(row);
               })
-              .gesture(LongPressGesture().onAction(() => {
-                this.star(row);
-              }))
+              .bindContextMenu(this.rowMenu(row), ResponseType.LongPress)
             }, (row: RowState) => row.key)
             if (this.loadingMore) {
               ListItem() {
@@ -438,11 +613,17 @@ export struct MailboxPage {
       .shadow(ShadowStyle.OUTER_DEFAULT_MD)
       .accessibilityText($r('app.string.new_message'))
       .onClick(() => {
-        const draft: Draft = emptyDraft(this.accountId);
+        const from = this.accountId !== ALL ? this.accountId :
+          (this.accounts.find((one: Account) => one.isDefault) ?? this.accounts[0]).id;
+        const draft: Compose = { accountId: from, kind: 'new' };
         this.pages.pushPathByName('compose', draft);
       })
     }
     .width('100%')
     .height('100%')
+    .bindSheet($$this.snoozing, this.snoozeSheet, {
+      detents: [SheetSize.FIT_CONTENT],
+      backgroundColor: $r('app.color.background')
+    })
   }
 }

@@ -1,7 +1,20 @@
-import { addImapAccount, discoverServers, MailServer, MailServers } from 'libhitechcloud_mail_harmony.so';
+import { common } from '@kit.AbilityKit';
+import {
+  addImapAccount,
+  beginSignIn,
+  cancelSignIn,
+  discoverServers,
+  finishSignIn,
+  MailServer,
+  MailServers,
+  SignIn
+} from 'libhitechcloud_mail_harmony.so';
 import { MailError } from '../mail/MailError';
 
-/** An account with its own servers: found from the address, or typed in. */
+/** Where EntryAbility puts the address the browser came back to after a sign-in. */
+export const SIGN_IN_CALLBACK = 'signInCallback';
+
+/** An account signed in on its provider's page, or with its own servers: found from the address, or typed in. */
 @Component
 export struct AddAccountPage {
   welcome: boolean = false;
@@ -19,6 +32,55 @@ export struct AddAccountPage {
   @State private smtpTls: boolean = true;
   @State private busy: boolean = false;
   @State private notice: ResourceStr = '';
+  @StorageLink(SIGN_IN_CALLBACK) @Watch('cameBack') private callback: string = '';
+  /** The sign-in the browser is open for. */
+  private signingIn: SignIn | undefined = undefined;
+  private provider: string = '';
+
+  aboutToDisappear(): void {
+    this.dropSignIn();
+  }
+
+  private dropSignIn(): void {
+    if (this.signingIn !== undefined) {
+      cancelSignIn(this.signingIn.id);
+      this.signingIn = undefined;
+    }
+  }
+
+  private async signIn(provider: string): Promise<void> {
+    this.dropSignIn();
+    this.notice = '';
+    this.provider = provider;
+    try {
+      const request = await beginSignIn(provider);
+      this.signingIn = request;
+      await (this.getUIContext().getHostContext() as common.UIAbilityContext).openLink(request.url);
+    } catch (error) {
+      this.dropSignIn();
+      this.notice = MailError.from((error as Error).message).text;
+    }
+  }
+
+  /** The browser came back from the provider's page. */
+  private async cameBack(): Promise<void> {
+    const callback = this.callback;
+    const request = this.signingIn;
+    if (callback.length === 0 || request === undefined) {
+      return;
+    }
+    this.callback = '';
+    this.signingIn = undefined;
+    this.busy = true;
+    try {
+      await finishSignIn(this.provider, request.id, callback);
+      this.added();
+    } catch (error) {
+      this.notice = MailError.from((error as Error).message).text;
+    } finally {
+      this.busy = false;
+    }
+  }
 
   private typed(): MailServers {
     const imap: MailServer = {
@@ -115,6 +177,19 @@ export struct AddAccountPage {
           Text($r('app.string.welcome')).fontSize(15).fontColor($r('app.color.text_secondary'))
             .textAlign(TextAlign.Center)
         }
+        Button($r('app.string.sign_in_google'), { buttonStyle: ButtonStyleMode.NORMAL })
+          .width('100%')
+          .enabled(!this.busy)
+          .onClick(() => {
+            this.signIn('google');
+          })
+        Button($r('app.string.sign_in_microsoft'), { buttonStyle: ButtonStyleMode.NORMAL })
+          .width('100%')
+          .enabled(!this.busy)
+          .onClick(() => {
+            this.signIn('microsoft');
+          })
+        Text($r('app.string.or_password')).fontSize(13).fontColor($r('app.color.text_secondary'))
         TextInput({ text: $$this.email, placeholder: $r('app.string.email') })
           .type(InputType.Email)
           .enabled(!this.busy)
