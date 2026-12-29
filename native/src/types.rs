@@ -1,0 +1,556 @@
+//! What the app is given and gives: plain records, with names where the engine has enums.
+
+use hitechcloud_mail_ffi as ffi;
+use napi_derive_ohos::napi;
+use napi_ohos::bindgen_prelude::Uint8Array;
+use napi_ohos::{Error, Result};
+
+#[napi(object)]
+pub struct Account {
+    pub id: String,
+    pub email: String,
+    pub name: String,
+    pub is_default: bool,
+}
+
+impl From<ffi::Account> for Account {
+    fn from(account: ffi::Account) -> Self {
+        let name = if account.nickname.is_empty() {
+            account.name
+        } else {
+            account.nickname
+        };
+        Account {
+            id: account.id,
+            email: account.email,
+            name,
+            is_default: account.is_default,
+        }
+    }
+}
+
+#[napi(object)]
+pub struct MailServer {
+    pub host: String,
+    pub port: u32,
+    /// `tls` or `startTls`.
+    pub security: String,
+}
+
+impl From<ffi::MailServer> for MailServer {
+    fn from(server: ffi::MailServer) -> Self {
+        MailServer {
+            host: server.host,
+            port: server.port.into(),
+            security: match server.security {
+                ffi::ServerSecurity::Tls => "tls",
+                ffi::ServerSecurity::StartTls => "startTls",
+            }
+            .into(),
+        }
+    }
+}
+
+impl TryFrom<MailServer> for ffi::MailServer {
+    type Error = Error;
+
+    fn try_from(server: MailServer) -> Result<Self> {
+        let invalid = |words: &str| Error::from_reason(format!("invalid: {words}"));
+        Ok(ffi::MailServer {
+            host: server.host.trim().to_string(),
+            port: u16::try_from(server.port)
+                .ok()
+                .filter(|port| *port > 0)
+                .ok_or_else(|| invalid("The port must be from 1 to 65535."))?,
+            security: match server.security.as_str() {
+                "tls" => ffi::ServerSecurity::Tls,
+                "startTls" => ffi::ServerSecurity::StartTls,
+                _ => return Err(invalid("Choose TLS or STARTTLS.")),
+            },
+        })
+    }
+}
+
+#[napi(object)]
+pub struct MailServers {
+    pub username: String,
+    pub imap: MailServer,
+    pub smtp: MailServer,
+    pub smtp_username: Option<String>,
+}
+
+impl From<ffi::MailServers> for MailServers {
+    fn from(servers: ffi::MailServers) -> Self {
+        MailServers {
+            username: servers.username,
+            imap: servers.imap.into(),
+            smtp: servers.smtp.into(),
+            smtp_username: servers.smtp_username,
+        }
+    }
+}
+
+impl TryFrom<MailServers> for ffi::MailServers {
+    type Error = Error;
+
+    fn try_from(servers: MailServers) -> Result<Self> {
+        Ok(ffi::MailServers {
+            username: servers.username.trim().to_string(),
+            imap: servers.imap.try_into()?,
+            smtp: servers.smtp.try_into()?,
+            smtp_username: servers.smtp_username,
+        })
+    }
+}
+
+#[napi(object)]
+pub struct Discovery {
+    /// `servers`, `google` (with servers that take an app password), `oauth` (only the
+    /// provider's own sign-in page) or `unknown`.
+    pub kind: String,
+    pub servers: Option<MailServers>,
+    pub provider: Option<String>,
+}
+
+impl From<ffi::Discovery> for Discovery {
+    fn from(found: ffi::Discovery) -> Self {
+        let (kind, servers, provider) = match found {
+            ffi::Discovery::Servers { servers } => ("servers", Some(servers.into()), None),
+            ffi::Discovery::Google { servers } => ("google", Some(servers.into()), None),
+            ffi::Discovery::NeedsOAuth { provider } => ("oauth", None, Some(provider)),
+            ffi::Discovery::Unknown => ("unknown", None, None),
+        };
+        Discovery {
+            kind: kind.into(),
+            servers,
+            provider,
+        }
+    }
+}
+
+const LABEL: &str = "label:";
+
+/// The mailboxes by the names the app uses; a label or folder is `label:` and its id.
+const MAILBOXES: [(&str, ffi::Mailbox); 9] = [
+    ("inbox", ffi::Mailbox::Inbox),
+    ("starred", ffi::Mailbox::Starred),
+    ("important", ffi::Mailbox::Important),
+    ("drafts", ffi::Mailbox::Drafts),
+    ("sent", ffi::Mailbox::Sent),
+    ("done", ffi::Mailbox::Done),
+    ("allMail", ffi::Mailbox::AllMail),
+    ("spam", ffi::Mailbox::Spam),
+    ("trash", ffi::Mailbox::Trash),
+];
+
+pub fn mailbox_named(name: &str) -> Result<ffi::Mailbox> {
+    if let Some(id) = name.strip_prefix(LABEL) {
+        return Ok(ffi::Mailbox::Label { id: id.into() });
+    }
+    MAILBOXES
+        .into_iter()
+        .find(|(known, _)| *known == name)
+        .map(|(_, mailbox)| mailbox)
+        .ok_or_else(|| Error::from_reason("invalid: There is no such mailbox."))
+}
+
+pub fn mailbox_name(mailbox: &ffi::Mailbox) -> Option<String> {
+    if let ffi::Mailbox::Label { id } = mailbox {
+        return Some(format!("{LABEL}{id}"));
+    }
+    MAILBOXES
+        .iter()
+        .find(|(_, known)| known == mailbox)
+        .map(|(name, _)| (*name).into())
+}
+
+#[napi(object)]
+pub struct MailboxEntry {
+    pub mailbox: String,
+    /// A label's or folder's own name; the app names the others.
+    pub name: Option<String>,
+}
+
+impl MailboxEntry {
+    /// `None` for a mailbox this app does not show yet (snoozed, reminders, categories).
+    pub fn shown(entry: ffi::MailboxEntry) -> Option<Self> {
+        Some(MailboxEntry {
+            mailbox: mailbox_name(&entry.mailbox)?,
+            name: entry.name,
+        })
+    }
+}
+
+pub fn authenticity_name(authenticity: ffi::Authenticity) -> String {
+    match authenticity {
+        ffi::Authenticity::Pass => "pass",
+        ffi::Authenticity::Fail => "fail",
+        ffi::Authenticity::Unknown => "unknown",
+    }
+    .into()
+}
+
+/// Anything not known is `unknown`, which shows no verified logo.
+pub fn authenticity_named(name: &str) -> ffi::Authenticity {
+    match name {
+        "pass" => ffi::Authenticity::Pass,
+        "fail" => ffi::Authenticity::Fail,
+        _ => ffi::Authenticity::Unknown,
+    }
+}
+
+pub fn action_named(name: &str) -> Result<ffi::ThreadAction> {
+    Ok(match name {
+        "done" => ffi::ThreadAction::Done,
+        "moveToInbox" => ffi::ThreadAction::MoveToInbox,
+        "trash" => ffi::ThreadAction::Trash,
+        "untrash" => ffi::ThreadAction::Untrash,
+        "star" => ffi::ThreadAction::Star,
+        "unstar" => ffi::ThreadAction::Unstar,
+        "markRead" => ffi::ThreadAction::MarkRead,
+        "markUnread" => ffi::ThreadAction::MarkUnread,
+        "spam" => ffi::ThreadAction::Spam,
+        "notSpam" => ffi::ThreadAction::NotSpam,
+        _ => return Err(Error::from_reason("invalid: There is no such action.")),
+    })
+}
+
+#[napi(object)]
+pub struct ThreadRow {
+    pub id: String,
+    pub sender: String,
+    pub sender_address: Option<String>,
+    pub subject: String,
+    pub snippet: String,
+    pub timestamp_ms: i64,
+    pub message_count: u32,
+    pub unread: bool,
+    pub starred: bool,
+    pub has_attachments: bool,
+    /// `pass`, `fail` or `unknown`.
+    pub authenticity: String,
+}
+
+impl From<ffi::ThreadRow> for ThreadRow {
+    fn from(row: ffi::ThreadRow) -> Self {
+        ThreadRow {
+            id: row.id,
+            sender: row.sender,
+            sender_address: row.sender_address,
+            subject: row.subject,
+            snippet: row.snippet,
+            timestamp_ms: row.timestamp_ms,
+            message_count: row.message_count,
+            unread: row.unread,
+            starred: row.starred,
+            has_attachments: row.has_attachments.unwrap_or(false),
+            authenticity: authenticity_name(row.authenticity),
+        }
+    }
+}
+
+#[napi(object)]
+pub struct ThreadPage {
+    pub threads: Vec<ThreadRow>,
+    pub next_page: Option<String>,
+}
+
+impl From<ffi::ThreadPage> for ThreadPage {
+    fn from(page: ffi::ThreadPage) -> Self {
+        ThreadPage {
+            threads: page.threads.into_iter().map(ThreadRow::from).collect(),
+            next_page: page.next_page,
+        }
+    }
+}
+
+#[napi(object)]
+pub struct Person {
+    pub name: String,
+    pub address: String,
+}
+
+impl From<ffi::Person> for Person {
+    fn from(person: ffi::Person) -> Self {
+        Person {
+            name: person.name,
+            address: person.address,
+        }
+    }
+}
+
+#[napi(object)]
+pub struct Attachment {
+    pub message_id: String,
+    pub attachment_id: String,
+    pub name: String,
+    pub mime: String,
+    pub size: i64,
+}
+
+impl From<ffi::AttachmentInfo> for Attachment {
+    fn from(file: ffi::AttachmentInfo) -> Self {
+        Attachment {
+            message_id: file.message_id,
+            attachment_id: file.attachment_id,
+            name: file.name,
+            mime: file.mime,
+            size: i64::try_from(file.size).unwrap_or(i64::MAX),
+        }
+    }
+}
+
+/// What a message was protected with (S/MIME or OpenPGP).
+#[napi(object)]
+pub struct Security {
+    /// `smime` or `openPgp`.
+    pub scheme: String,
+    /// `trusted`, `untrusted`, `mismatch` or `invalid`; none when it is not signed.
+    pub signature: Option<String>,
+    pub signer_name: Option<String>,
+    pub signer_addresses: Vec<String>,
+    pub issuer: Option<String>,
+    pub expires_ms: Option<i64>,
+    pub fingerprint: Option<String>,
+    /// `none`, `decrypted` or `locked`.
+    pub encryption: String,
+}
+
+impl From<ffi::MessageSecurity> for Security {
+    fn from(security: ffi::MessageSecurity) -> Self {
+        let verdict = security.signature.as_ref().map(|signature| {
+            match signature.verdict {
+                ffi::SignatureVerdict::Trusted => "trusted",
+                ffi::SignatureVerdict::Untrusted => "untrusted",
+                ffi::SignatureVerdict::Mismatch => "mismatch",
+                ffi::SignatureVerdict::Invalid => "invalid",
+            }
+            .to_string()
+        });
+        let signer = security.signature.and_then(|signature| signature.signer);
+        let filled = |text: &String| Some(text.clone()).filter(|text| !text.is_empty());
+        Security {
+            scheme: match security.scheme {
+                ffi::SecurityScheme::Smime => "smime",
+                ffi::SecurityScheme::OpenPgp => "openPgp",
+            }
+            .into(),
+            signature: verdict,
+            signer_name: signer.as_ref().and_then(|signer| filled(&signer.name)),
+            issuer: signer.as_ref().and_then(|signer| filled(&signer.issuer)),
+            expires_ms: signer
+                .as_ref()
+                .map(|signer| signer.expires_ms)
+                .filter(|ms| *ms != 0),
+            fingerprint: signer
+                .as_ref()
+                .and_then(|signer| filled(&signer.fingerprint)),
+            signer_addresses: signer.map(|signer| signer.addresses).unwrap_or_default(),
+            encryption: match security.encryption {
+                ffi::EncryptionState::None => "none",
+                ffi::EncryptionState::Decrypted => "decrypted",
+                ffi::EncryptionState::Locked => "locked",
+            }
+            .into(),
+        }
+    }
+}
+
+#[napi(object)]
+pub struct Message {
+    pub key: String,
+    pub from: Person,
+    pub to: Vec<Person>,
+    pub cc: Vec<Person>,
+    pub reply_to: Option<Person>,
+    /// The Message-ID header, for a reply's `replyMessageId`.
+    pub message_id: String,
+    pub timestamp_ms: i64,
+    pub snippet: String,
+    pub text: String,
+    /// As it was sent: only for a view without scripts or network.
+    pub html: Option<String>,
+    pub attachments: Vec<Attachment>,
+    pub authenticity: String,
+    pub unread: bool,
+    pub security: Option<Security>,
+}
+
+impl From<ffi::MailMessage> for Message {
+    fn from(message: ffi::MailMessage) -> Self {
+        Message {
+            key: message.key,
+            from: message.from.into(),
+            to: message.to.into_iter().map(Person::from).collect(),
+            cc: message.cc.into_iter().map(Person::from).collect(),
+            reply_to: message.reply_to.map(Person::from),
+            message_id: message.message_id,
+            timestamp_ms: message.timestamp_ms,
+            snippet: message.snippet,
+            text: message.text,
+            html: message.html,
+            attachments: message
+                .attachments
+                .into_iter()
+                .map(Attachment::from)
+                .collect(),
+            authenticity: authenticity_name(message.authenticity),
+            unread: message.unread,
+            security: message.security.map(Security::from),
+        }
+    }
+}
+
+#[napi(object)]
+pub struct MailThread {
+    pub id: String,
+    pub messages: Vec<Message>,
+}
+
+impl From<ffi::MailThread> for MailThread {
+    fn from(thread: ffi::MailThread) -> Self {
+        MailThread {
+            id: thread.id,
+            messages: thread.messages.into_iter().map(Message::from).collect(),
+        }
+    }
+}
+
+/// A verified mark certificate: who the authority checked, for the badge by the name.
+#[napi(object)]
+pub struct VerifiedMark {
+    pub organisation: String,
+    pub domain: String,
+    pub issuer: String,
+}
+
+#[napi(object)]
+pub struct SenderPicture {
+    pub bytes: Uint8Array,
+    /// Only with a certificate that vouches for the logo.
+    pub mark: Option<VerifiedMark>,
+}
+
+impl From<ffi::SenderPicture> for SenderPicture {
+    fn from(picture: ffi::SenderPicture) -> Self {
+        SenderPicture {
+            bytes: picture.bytes.into(),
+            mark: picture.mark.map(|mark| VerifiedMark {
+                organisation: mark.organisation,
+                domain: mark.domain,
+                issuer: mark.issuer,
+            }),
+        }
+    }
+}
+
+#[napi(object)]
+pub struct OutgoingMessage {
+    pub to: String,
+    pub cc: String,
+    pub bcc: String,
+    pub subject: String,
+    pub body: String,
+    /// The thread and message this answers.
+    pub reply_thread_id: Option<String>,
+    pub reply_message_id: Option<String>,
+}
+
+impl From<OutgoingMessage> for ffi::OutgoingMessage {
+    fn from(message: OutgoingMessage) -> Self {
+        let reply =
+            message
+                .reply_thread_id
+                .zip(message.reply_message_id)
+                .map(|(thread_id, message_id)| ffi::ReplyRef {
+                    thread_id,
+                    message_id,
+                    references: Vec::new(),
+                });
+        ffi::OutgoingMessage {
+            to: message.to,
+            cc: message.cc,
+            bcc: message.bcc,
+            subject: message.subject,
+            body: message.body,
+            html: None,
+            files: Vec::new(),
+            kept: Vec::new(),
+            reply,
+            from: None,
+            reply_to: None,
+            protection: None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_mailbox_name_goes_there_and_back() {
+        for (name, mailbox) in MAILBOXES {
+            assert_eq!(mailbox_named(name).unwrap(), mailbox);
+            assert_eq!(mailbox_name(&mailbox).as_deref(), Some(name));
+        }
+        let label = mailbox_named("label:Work/label:a").unwrap();
+        assert_eq!(mailbox_name(&label).as_deref(), Some("label:Work/label:a"));
+        assert!(mailbox_named("nowhere").is_err());
+        assert_eq!(mailbox_name(&ffi::Mailbox::Snoozed), None);
+    }
+
+    #[test]
+    fn an_unknown_authenticity_never_passes() {
+        assert_eq!(authenticity_named("PASS"), ffi::Authenticity::Unknown);
+        assert_eq!(authenticity_named("pass"), ffi::Authenticity::Pass);
+        assert_eq!(authenticity_named(""), ffi::Authenticity::Unknown);
+    }
+
+    #[test]
+    fn a_port_and_security_that_are_none_are_refused() {
+        let server = |port, security: &str| {
+            ffi::MailServer::try_from(MailServer {
+                host: " mail.example.com ".into(),
+                port,
+                security: security.into(),
+            })
+        };
+        assert_eq!(server(993, "tls").unwrap().host, "mail.example.com");
+        assert!(server(0, "tls").is_err());
+        assert!(server(70_000, "tls").is_err());
+        assert!(server(993, "none").is_err());
+    }
+
+    #[test]
+    fn a_reply_needs_both_its_thread_and_message() {
+        let message = |thread: Option<&str>, id: Option<&str>| {
+            ffi::OutgoingMessage::from(OutgoingMessage {
+                to: "a@example.com".into(),
+                cc: String::new(),
+                bcc: String::new(),
+                subject: String::new(),
+                body: String::new(),
+                reply_thread_id: thread.map(Into::into),
+                reply_message_id: id.map(Into::into),
+            })
+        };
+        assert!(message(Some("t"), Some("<m>")).reply.is_some());
+        assert!(message(Some("t"), None).reply.is_none());
+    }
+
+    #[test]
+    fn a_signature_without_a_signer_still_has_its_verdict() {
+        let security = Security::from(ffi::MessageSecurity {
+            scheme: ffi::SecurityScheme::Smime,
+            signature: Some(ffi::MessageSignature {
+                verdict: ffi::SignatureVerdict::Invalid,
+                signer: None,
+            }),
+            encryption: ffi::EncryptionState::None,
+            signer_key_changed: false,
+        });
+        assert_eq!(security.signature.as_deref(), Some("invalid"));
+        assert!(security.signer_name.is_none() && security.signer_addresses.is_empty());
+    }
+}

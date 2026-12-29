@@ -1,0 +1,18 @@
+HiTechCloud Mail — HarmonyOS
+Copyright (c) 2026 Pho Tue Software Solutions JSC (HiTechCloud).
+
+This program is free software, licensed under the GNU General Public License v3.0 or later
+(see LICENSE).
+
+Its interface (entry/) and bridge (native/) are written by HiTechCloud. Its mail engine,
+which it links, is HiTechCloud Mail's:
+
+  https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core
+
+  That is a MODIFIED VERSION of Nimbra's core (https://github.com/nimbra-mail/core), by Luan
+  Gjokaj and the Nimbra contributors, under the same license. Its NOTICE says what it is
+  based on and what was changed.
+
+This program is not made, endorsed or supported by the Nimbra authors. The HiTechCloud name
+and logo are trademarks of Pho Tue Software Solutions JSC; the license covers the code and
+grants no right to use these trademarks.

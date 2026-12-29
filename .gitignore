@@ -1,0 +1,20 @@
+# Built
+/native/target/
+/entry/libs/
+/.hvigor/
+/build/
+/entry/build/
+/entry/.cxx/
+oh_modules/
+oh-package-lock.json5
+/.tools/
+
+# Of this machine: SDK paths, signing
+local.properties
+/signing/
+*.p12
+*.p7b
+*.cer
+*.csr
+.idea/
+.DS_Store

@@ -1,0 +1,344 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "HiTechCloud Mail"
+    },
+    {
+      "name": "module_desc",
+      "value": "Thư điện tử"
+    },
+    {
+      "name": "welcome",
+      "value": "Thư của bạn, lưu trên thiết bị của bạn."
+    },
+    {
+      "name": "add_account",
+      "value": "Thêm tài khoản"
+    },
+    {
+      "name": "accounts",
+      "value": "Tài khoản"
+    },
+    {
+      "name": "mailboxes",
+      "value": "Hộp thư"
+    },
+    {
+      "name": "remove_account",
+      "value": "Gỡ tài khoản này"
+    },
+    {
+      "name": "remove_account_detail",
+      "value": "Thư sẽ bị xoá khỏi thiết bị này nhưng vẫn còn trên máy chủ."
+    },
+    {
+      "name": "remove",
+      "value": "Gỡ"
+    },
+    {
+      "name": "cancel",
+      "value": "Huỷ"
+    },
+    {
+      "name": "email",
+      "value": "Địa chỉ email"
+    },
+    {
+      "name": "password",
+      "value": "Mật khẩu"
+    },
+    {
+      "name": "app_password_hint",
+      "value": "Gmail, iCloud và Yahoo cần mật khẩu ứng dụng, tạo trong phần bảo mật của tài khoản."
+    },
+    {
+      "name": "username",
+      "value": "Tên đăng nhập"
+    },
+    {
+      "name": "incoming",
+      "value": "Thư đến (IMAP)"
+    },
+    {
+      "name": "outgoing",
+      "value": "Thư đi (SMTP)"
+    },
+    {
+      "name": "server",
+      "value": "Máy chủ"
+    },
+    {
+      "name": "port",
+      "value": "Cổng"
+    },
+    {
+      "name": "tls",
+      "value": "TLS ngay từ đầu"
+    },
+    {
+      "name": "start_tls",
+      "value": "STARTTLS"
+    },
+    {
+      "name": "sign_in",
+      "value": "Đăng nhập"
+    },
+    {
+      "name": "type_servers",
+      "value": "Tự nhập máy chủ"
+    },
+    {
+      "name": "find_servers",
+      "value": "Tự tìm máy chủ giúp tôi"
+    },
+    {
+      "name": "servers_not_found",
+      "value": "Không tìm thấy máy chủ của địa chỉ này. Hãy nhập ở bên dưới."
+    },
+    {
+      "name": "needs_oauth",
+      "value": "%s chỉ cho ứng dụng đăng nhập qua trang riêng của họ, ứng dụng này chưa hỗ trợ."
+    },
+    {
+      "name": "wrong_password",
+      "value": "Máy chủ từ chối tên đăng nhập hoặc mật khẩu này."
+    },
+    {
+      "name": "try_again",
+      "value": "Thử lại"
+    },
+    {
+      "name": "inbox",
+      "value": "Hộp thư đến"
+    },
+    {
+      "name": "starred",
+      "value": "Có gắn sao"
+    },
+    {
+      "name": "important",
+      "value": "Quan trọng"
+    },
+    {
+      "name": "drafts",
+      "value": "Thư nháp"
+    },
+    {
+      "name": "sent",
+      "value": "Đã gửi"
+    },
+    {
+      "name": "done_mailbox",
+      "value": "Đã xong"
+    },
+    {
+      "name": "all_mail",
+      "value": "Tất cả thư"
+    },
+    {
+      "name": "spam",
+      "value": "Thư rác"
+    },
+    {
+      "name": "trash",
+      "value": "Thùng rác"
+    },
+    {
+      "name": "search",
+      "value": "Tìm thư"
+    },
+    {
+      "name": "nothing_here",
+      "value": "Không có thư nào"
+    },
+    {
+      "name": "no_subject",
+      "value": "(không có tiêu đề)"
+    },
+    {
+      "name": "done",
+      "value": "Xong"
+    },
+    {
+      "name": "move_to_trash",
+      "value": "Chuyển vào thùng rác"
+    },
+    {
+      "name": "reply",
+      "value": "Trả lời"
+    },
+    {
+      "name": "new_message",
+      "value": "Thư mới"
+    },
+    {
+      "name": "to",
+      "value": "Đến"
+    },
+    {
+      "name": "cc",
+      "value": "Cc"
+    },
+    {
+      "name": "bcc",
+      "value": "Bcc"
+    },
+    {
+      "name": "subject",
+      "value": "Tiêu đề"
+    },
+    {
+      "name": "write_here",
+      "value": "Viết nội dung thư"
+    },
+    {
+      "name": "send",
+      "value": "Gửi"
+    },
+    {
+      "name": "message_sent",
+      "value": "Đã gửi thư"
+    },
+    {
+      "name": "message_waiting",
+      "value": "Bạn đang ngoại tuyến. Thư sẽ được gửi khi có mạng và bạn làm mới hộp thư."
+    },
+    {
+      "name": "message_unsure",
+      "value": "Mất kết nối khi đang gửi. Hãy xem mục Đã gửi trước khi gửi lại."
+    },
+    {
+      "name": "discard_message",
+      "value": "Bỏ thư này?"
+    },
+    {
+      "name": "discard",
+      "value": "Bỏ"
+    },
+    {
+      "name": "keep_writing",
+      "value": "Viết tiếp"
+    },
+    {
+      "name": "to_people",
+      "value": "Đến: %s"
+    },
+    {
+      "name": "load_pictures",
+      "value": "Tải hình ảnh"
+    },
+    {
+      "name": "link_failed",
+      "value": "Không mở được liên kết này."
+    },
+    {
+      "name": "saved",
+      "value": "Đã lưu"
+    },
+    {
+      "name": "not_authentic",
+      "value": "Thư này không vượt qua kiểm tra: có thể không phải do người này gửi."
+    },
+    {
+      "name": "verified_brand",
+      "value": "Đã xác minh: %s"
+    },
+    {
+      "name": "verified_brand_detail",
+      "value": "%1$s sở hữu %2$s và logo này. Xác minh bởi %3$s."
+    },
+    {
+      "name": "seal_signed",
+      "value": "Đã ký"
+    },
+    {
+      "name": "seal_signed_encrypted",
+      "value": "Đã ký và mã hoá"
+    },
+    {
+      "name": "seal_untrusted",
+      "value": "Đã ký, chưa xác minh được người ký"
+    },
+    {
+      "name": "seal_mismatch",
+      "value": "Chữ ký của địa chỉ khác"
+    },
+    {
+      "name": "seal_invalid",
+      "value": "Chữ ký không hợp lệ"
+    },
+    {
+      "name": "seal_encrypted",
+      "value": "Đã mã hoá, không có chữ ký"
+    },
+    {
+      "name": "seal_locked",
+      "value": "Đã mã hoá"
+    },
+    {
+      "name": "seal_signed_detail",
+      "value": "Chữ ký hợp lệ và người ký đáng tin cậy. Thư không bị thay đổi từ khi ký."
+    },
+    {
+      "name": "seal_untrusted_detail",
+      "value": "Thư không bị thay đổi từ khi ký, nhưng không có tổ chức tin cậy nào xác nhận người ký."
+    },
+    {
+      "name": "seal_mismatch_detail",
+      "value": "Chữ ký hợp lệ nhưng thuộc về địa chỉ khác với người gửi."
+    },
+    {
+      "name": "seal_invalid_detail",
+      "value": "Thư đã bị thay đổi sau khi ký, hoặc chữ ký bị hỏng."
+    },
+    {
+      "name": "seal_encrypted_detail",
+      "value": "Chỉ bạn đọc được thư này khi thư được gửi đi. Không có gì chứng minh ai đã viết thư."
+    },
+    {
+      "name": "seal_locked_detail",
+      "value": "Thư được mã hoá cho một chứng thư hoặc khoá không có trên thiết bị này."
+    },
+    {
+      "name": "signed_by",
+      "value": "Người ký"
+    },
+    {
+      "name": "issued_by",
+      "value": "Đơn vị cấp"
+    },
+    {
+      "name": "expires",
+      "value": "Hết hạn"
+    },
+    {
+      "name": "fingerprint",
+      "value": "Vân tay số"
+    },
+    {
+      "name": "error_offline",
+      "value": "Bạn đang ngoại tuyến."
+    },
+    {
+      "name": "error_signed_out",
+      "value": "Máy chủ từ chối mật khẩu của tài khoản này. Hãy gỡ rồi thêm lại tài khoản."
+    },
+    {
+      "name": "error_app_password",
+      "value": "Nhà cung cấp này cần mật khẩu ứng dụng, tạo trong phần bảo mật của tài khoản."
+    },
+    {
+      "name": "error_keychain",
+      "value": "Không truy cập được kho bảo mật của thiết bị. Hãy mở khoá thiết bị rồi thử lại."
+    },
+    {
+      "name": "error_busy",
+      "value": "Máy chủ thư đang bận. Hãy thử lại sau ít phút."
+    },
+    {
+      "name": "error_not_found",
+      "value": "Thư này không còn nữa."
+    }
+  ]
+}
