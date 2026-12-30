@@ -1175,6 +1175,30 @@
     {
       "name": "no_own_folders",
       "value": "No folders yet."
+    },
+    {
+      "name": "search_in_mail",
+      "value": "Search in mail"
+    },
+    {
+      "name": "compose",
+      "value": "Compose"
+    },
+    {
+      "name": "menu",
+      "value": "Menu"
+    },
+    {
+      "name": "back",
+      "value": "Back"
+    },
+    {
+      "name": "close",
+      "value": "Close"
+    },
+    {
+      "name": "clear_search",
+      "value": "Clear the search"
     }
   ]
 }

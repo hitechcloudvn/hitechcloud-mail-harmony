@@ -1,4 +1,4 @@
-import { Account, NoteRow, searchNotes } from 'libhitechcloud_mail_harmony.so';
+import { Account, apply, NoteRow, searchNotes } from 'libhitechcloud_mail_harmony.so';
 import { accountName } from '../mail/Accounts';
 import { shortDate } from '../mail/Dates';
 import { MailError } from '../mail/MailError';
@@ -45,6 +45,9 @@ export struct NotesPage {
         });
       },
       markUnread: () => {
+        apply(note.accountId, note.threadId, 'markUnread').catch((error: Error) => {
+          this.getUIContext().getPromptAction().showToast({ message: MailError.from(error.message).text });
+        });
       }
     };
     this.pages.pushPathByName('thread', params);

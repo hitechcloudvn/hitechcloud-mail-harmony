@@ -1,4 +1,4 @@
-import { answerSender, gatekeeperWaiting, ThreadRow, undoSenderAnswer } from 'libhitechcloud_mail_harmony.so';
+import { apply, answerSender, gatekeeperWaiting, ThreadRow, undoSenderAnswer } from 'libhitechcloud_mail_harmony.so';
 import { shortDate } from '../mail/Dates';
 import { MailError } from '../mail/MailError';
 import { AvatarView } from '../views/AvatarView';
@@ -125,7 +125,11 @@ export struct GatekeeperPage {
           await change();
         });
       },
+      starred: one.newest.starred,
       markUnread: () => {
+        this.run(async () => {
+          await apply(one.accountId, one.newest.id, 'markUnread');
+        });
       }
     };
     this.pages.pushPathByName('thread', params);

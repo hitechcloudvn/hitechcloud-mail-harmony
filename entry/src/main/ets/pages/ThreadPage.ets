@@ -28,6 +28,7 @@ import { opensOutside } from '../mail/Html';
 import { fileSize } from '../mail/Names';
 import { snoozeChoices } from '../mail/Snoozes';
 import { AvatarView } from '../views/AvatarView';
+import { GlyphButton, MenuButton } from '../views/GlyphButton';
 import { FilterParams } from './FiltersPage';
 import { HtmlView } from '../views/HtmlView';
 import { SecurityView } from '../views/SecurityView';
@@ -45,6 +46,14 @@ export interface ThreadParams {
   /** Makes a change that takes it out of the list, for the list to put back if refused. */
   leave: (change: () => Promise<Object | void>, undo?: Undo) => void;
   markUnread: () => void;
+  /** None where it is not known. */
+  starred?: boolean;
+  starChanged?: (starred: boolean) => void;
+}
+
+/** Whether Reply all writes to anyone Reply does not. */
+function reachesOthers(message: Message): boolean {
+  return message.to.length + message.cc.length > 1;
 }
 
 @Component
@@ -62,8 +71,10 @@ export struct ThreadPage {
   @State private note: string = '';
   @State private writingNote: boolean = false;
   @State private newNote: string = '';
+  @State private starred: boolean | undefined = undefined;
 
   aboutToAppear(): void {
+    this.starred = this.params?.starred;
     this.load();
     this.readNote();
   }
@@ -166,6 +177,22 @@ export struct ThreadPage {
   private act(action: string): void {
     this.leave((params: ThreadParams) => apply(params.accountId, params.threadId, action),
       undoOne(this.params?.accountId ?? '', this.params?.threadId ?? '', action));
+  }
+
+  private async star(): Promise<void> {
+    const params = this.params;
+    if (params === undefined) {
+      return;
+    }
+    const starred = !this.starred;
+    this.starred = starred;
+    try {
+      await apply(params.accountId, params.threadId, starred ? 'star' : 'unstar');
+      params.starChanged?.(starred);
+    } catch (error) {
+      this.starred = !starred;
+      this.toast(MailError.from((error as Error).message).text);
+    }
   }
 
   private answer(message: Message, kind: string): void {
@@ -325,10 +352,6 @@ export struct ThreadPage {
       MenuItem({ content: $r('app.string.move_to') }).onClick(() => {
         this.chooseFolder();
       })
-      MenuItem({ content: $r('app.string.mark_unread') }).onClick(() => {
-        this.params?.markUnread();
-        this.pages.pop();
-      })
       if (this.params?.mailbox === 'spam') {
         MenuItem({ content: $r('app.string.not_spam') }).onClick(() => {
           this.act('notSpam');
@@ -357,99 +380,160 @@ export struct ThreadPage {
 
   @Builder
   private tools() {
-    Row({ space: 8 }) {
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.archive')).width(22).height(22).fillColor($r('app.color.text_primary'))
-      }
-      .width(40)
-      .height(40)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText($r('app.string.done'))
-      .onClick(() => {
-        this.act('done');
+    Row() {
+      GlyphButton({
+        icon: $r('app.media.archive'), words: $r('app.string.done'), act: () => {
+          this.act('done');
+        }
       })
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.trash_can')).width(22).height(22).fillColor($r('app.color.text_primary'))
-      }
-      .width(40)
-      .height(40)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText($r('app.string.move_to_trash'))
-      .onClick(() => {
-        this.act('trash');
+      GlyphButton({
+        icon: $r('app.media.trash_can'), words: $r('app.string.move_to_trash'), act: () => {
+          this.act('trash');
+        }
       })
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.more')).width(22).height(22).fillColor($r('app.color.text_primary'))
-      }
-      .width(40)
-      .height(40)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText($r('app.string.more'))
-      .bindMenu(this.moreMenu)
+      GlyphButton({
+        icon: $r('app.media.mail'), words: $r('app.string.mark_unread'), act: () => {
+          this.params?.markUnread();
+          this.pages.pop();
+        }
+      })
+      MenuButton({
+        menu: () => {
+          this.moreMenu();
+        }
+      })
     }
-    .margin({ right: 12 })
+    .margin({ right: 8 })
+  }
+
+  @Builder
+  private answerButton(glyph: Resource, words: Resource, act: () => void) {
+    Button({ type: ButtonType.Capsule }) {
+      Row({ space: 6 }) {
+        Image(glyph).width(18).height(18).fillColor($r('app.color.text_primary'))
+        Text(words)
+          .fontSize(14)
+          .fontColor($r('app.color.text_primary'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .flexShrink(1)
+      }
+      .padding({ left: 8, right: 8 })
+    }
+    .height(44)
+    .layoutWeight(1)
+    .backgroundColor($r('app.color.surface'))
+    .accessibilityText(words)
+    .onClick(act)
+  }
+
+  private latest(): Message {
+    return this.messages[this.messages.length - 1];
+  }
+
+  /** Answers the latest message; an earlier one has them in its own menu. Read as they
+   * are now, not as they were when it was built: a newer one can come while this is open. */
+  @Builder
+  private answers() {
+    Row({ space: 8 }) {
+      this.answerButton($r('app.media.reply'), $r('app.string.reply'), () => {
+        this.answer(this.latest(), 'reply');
+      })
+      if (reachesOthers(this.latest())) {
+        this.answerButton($r('app.media.reply_all'), $r('app.string.reply_all'), () => {
+          this.answer(this.latest(), 'replyAll');
+        })
+      }
+      this.answerButton($r('app.media.forward'), $r('app.string.forward'), () => {
+        this.answer(this.latest(), 'forward');
+      })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 8, bottom: 12 })
+    .border({ width: { top: 1 }, color: $r('app.color.line') })
   }
 
   build() {
     NavDestination() {
-      Scroll() {
-        Column({ space: 12 }) {
-          Text(this.params?.subject ? this.params.subject : $r('app.string.no_subject'))
-            .fontSize(22)
-            .fontWeight(FontWeight.Bold)
-            .fontColor($r('app.color.text_primary'))
-            .copyOption(CopyOptions.LocalDevice)
+      Column() {
+        Scroll() {
+          Column({ space: 12 }) {
+            Row({ space: 8 }) {
+              Text(this.params?.subject ? this.params.subject : $r('app.string.no_subject'))
+                .fontSize(22)
+                .fontWeight(FontWeight.Bold)
+                .fontColor($r('app.color.text_primary'))
+                .copyOption(CopyOptions.LocalDevice)
+                .layoutWeight(1)
+              if (this.starred !== undefined) {
+                GlyphButton({
+                  icon: this.starred ? $r('app.media.star') : $r('app.media.star_outline'),
+                  words: this.starred ? $r('app.string.unstar') : $r('app.string.star'),
+                  tint: this.starred ? $r('app.color.star') : $r('app.color.text_secondary'),
+                  act: () => {
+                    this.star();
+                  }
+                })
+              }
+            }
             .width('100%')
-          if (this.notice !== '') {
-            Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%')
-          }
-          if (this.note.length > 0) {
-            Text(this.note)
-              .fontSize(14)
-              .lineHeight(20)
-              .fontColor($r('app.color.text_primary'))
+            .alignItems(VerticalAlign.Top)
+            if (this.notice !== '') {
+              Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%')
+            }
+            if (this.note.length > 0) {
+              Text(this.note)
+                .fontSize(14)
+                .lineHeight(20)
+                .fontColor($r('app.color.text_primary'))
+                .width('100%')
+                .padding(12)
+                .borderRadius(10)
+                .backgroundColor($r('app.color.note'))
+                .onClick(() => {
+                  this.openNote();
+                })
+            }
+            if (this.code.length > 0) {
+              Row({ space: 12 }) {
+                Column({ space: 2 }) {
+                  Text($r('app.string.sign_in_code')).fontSize(12).fontColor($r('app.color.text_secondary'))
+                  Text(this.code).fontSize(22).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+                Button($r('app.string.copy_code'), { controlSize: ControlSize.SMALL }).onClick(() => {
+                  this.copyCode();
+                })
+              }
               .width('100%')
               .padding(12)
               .borderRadius(10)
-              .backgroundColor($r('app.color.note'))
-              .onClick(() => {
-                this.openNote();
-              })
-          }
-          if (this.code.length > 0) {
-            Row({ space: 12 }) {
-              Column({ space: 2 }) {
-                Text($r('app.string.sign_in_code')).fontSize(12).fontColor($r('app.color.text_secondary'))
-                Text(this.code).fontSize(22).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
-              }
-              .alignItems(HorizontalAlign.Start)
-              .layoutWeight(1)
-              Button($r('app.string.copy_code'), { controlSize: ControlSize.SMALL }).onClick(() => {
-                this.copyCode();
-              })
+              .backgroundColor($r('app.color.surface'))
             }
-            .width('100%')
-            .padding(12)
-            .borderRadius(10)
-            .backgroundColor($r('app.color.surface'))
+            if (this.loading && this.messages.length === 0) {
+              LoadingProgress().width(36).color($r('app.color.accent')).margin(32)
+            }
+            ForEach(this.messages, (message: Message, at: number) => {
+              MessageView({
+                accountId: this.params?.accountId,
+                message: message,
+                open: at === this.messages.length - 1 || message.unread,
+                answer: (kind: string) => {
+                  this.answer(message, kind);
+                }
+              })
+            }, (message: Message, at: number) => `${message.key} ${at}`)
           }
-          if (this.loading && this.messages.length === 0) {
-            LoadingProgress().width(36).color($r('app.color.accent')).margin(32)
-          }
-          ForEach(this.messages, (message: Message, at: number) => {
-            MessageView({
-              accountId: this.params?.accountId,
-              message: message,
-              open: at === this.messages.length - 1 || message.unread,
-              answer: (kind: string) => {
-                this.answer(message, kind);
-              }
-            })
-          }, (message: Message, at: number) => `${message.key} ${at}`)
+          .padding({ left: 16, right: 16, top: 8, bottom: 24 })
         }
-        .padding({ left: 16, right: 16, top: 8, bottom: 40 })
+        .align(Alignment.Top)
+        .width('100%')
+        .layoutWeight(1)
+        if (this.messages.length > 0) {
+          this.answers()
+        }
       }
-      .align(Alignment.Top)
       .width('100%')
       .height('100%')
     }
@@ -513,6 +597,23 @@ struct MessageView {
   }
 
   @Builder
+  private answerMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.reply') }).onClick(() => {
+        this.answer('reply');
+      })
+      if (reachesOthers(this.message)) {
+        MenuItem({ content: $r('app.string.reply_all') }).onClick(() => {
+          this.answer('replyAll');
+        })
+      }
+      MenuItem({ content: $r('app.string.forward') }).onClick(() => {
+        this.answer('forward');
+      })
+    }
+  }
+
+  @Builder
   private header() {
     Row({ space: 12 }) {
       AvatarView({
@@ -551,6 +652,16 @@ struct MessageView {
         .fontColor($r('app.color.text_secondary'))
         .constraintSize({ maxWidth: '32%' })
         .textAlign(TextAlign.End)
+      if (this.open) {
+        MenuButton({
+          tint: $r('app.color.text_secondary'),
+          menu: () => {
+            this.answerMenu();
+          }
+        })
+          .margin({ left: -8, right: -12 })
+
+      }
     }
     .width('100%')
     .onClick(() => {
@@ -608,22 +719,6 @@ struct MessageView {
             this.save(file);
           })
         }, (file: Attachment) => file.attachmentId)
-        Row({ space: 8 }) {
-          Button($r('app.string.reply'), { buttonStyle: ButtonStyleMode.NORMAL, controlSize: ControlSize.SMALL })
-            .onClick(() => {
-              this.answer('reply');
-            })
-          if (this.message.to.length + this.message.cc.length > 1) {
-            Button($r('app.string.reply_all'), { buttonStyle: ButtonStyleMode.NORMAL, controlSize: ControlSize.SMALL })
-              .onClick(() => {
-                this.answer('replyAll');
-              })
-          }
-          Button($r('app.string.forward'), { buttonStyle: ButtonStyleMode.NORMAL, controlSize: ControlSize.SMALL })
-            .onClick(() => {
-              this.answer('forward');
-            })
-        }
       }
     }
     .alignItems(HorizontalAlign.Start)

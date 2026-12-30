@@ -25,6 +25,9 @@ struct Index {
   @Provide('pages') private readonly pages: NavPathStack = new NavPathStack();
   /** Several conversations are being chosen: Back ends that first. */
   @Provide('choosing') private choosing: boolean = false;
+  /** The drawer is out, and the search is open: Back closes them. */
+  @Provide('drawer') private drawer: boolean = false;
+  @Provide('searching') private searching: boolean = false;
   @StorageLink(MAILTO) @Watch('writeTo') private mailto: string = '';
   /** Messages being taken back, that their timer must leave alone. */
   private readonly takenBack: Set<number> = new Set();
@@ -34,11 +37,19 @@ struct Index {
   }
 
   onBackPress(): boolean {
-    if (this.choosing && this.pages.size() === 0) {
-      this.choosing = false;
-      return true;
+    if (this.pages.size() > 0) {
+      return false;
     }
-    return false;
+    if (this.drawer) {
+      this.drawer = false;
+    } else if (this.choosing) {
+      this.choosing = false;
+    } else if (this.searching) {
+      this.searching = false;
+    } else {
+      return false;
+    }
+    return true;
   }
 
   /** Opens the composer for a mailto: link, once there is an account to write from. */
@@ -207,7 +218,8 @@ struct Index {
         })
     }
     .padding({ left: 16, right: 8, top: 8, bottom: 8 })
-    .margin({ left: 16, right: 16, bottom: 24 })
+    // Over the Compose button, and a conversation's answers.
+    .margin({ left: 16, right: 16, bottom: 92 })
     .constraintSize({ maxWidth: 480 })
     .borderRadius(14)
     .backgroundColor('#F0231F33')

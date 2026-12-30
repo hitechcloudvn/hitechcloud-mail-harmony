@@ -27,6 +27,7 @@ import { pickFiles } from '../mail/Files';
 import { language } from '../mail/Language';
 import { MailError } from '../mail/MailError';
 import { fileSize } from '../mail/Names';
+import { GlyphButton, MenuButton } from '../views/GlyphButton';
 import { TemplatesSheet } from '../views/TemplatesSheet';
 import { TimeChoice, TimeSheet } from '../views/TimeSheet';
 
@@ -470,43 +471,35 @@ export struct ComposePage {
 
   @Builder
   private tools() {
-    Row({ space: 4 }) {
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.attachment')).width(22).height(22).fillColor($r('app.color.text_primary'))
-      }
-      .width(40)
-      .height(40)
-      .backgroundColor(Color.Transparent)
-      .enabled(!this.busy && this.start !== undefined)
-      .accessibilityText($r('app.string.attach'))
-      .onClick(() => {
-        this.attach();
-      })
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.more')).width(22).height(22).fillColor($r('app.color.text_primary'))
-      }
-      .width(40)
-      .height(40)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText($r('app.string.more'))
-      .bindMenu(this.moreMenu)
-      Button({ type: ButtonType.Circle }) {
-        if (this.busy) {
-          LoadingProgress().width(22).height(22).color(Color.White)
-        } else {
-          Image($r('app.media.send')).width(20).height(20).fillColor(Color.White)
+    Row() {
+      GlyphButton({
+        icon: $r('app.media.attachment'),
+        words: $r('app.string.attach'),
+        on: !this.busy && this.start !== undefined,
+        act: () => {
+          this.attach();
         }
+      })
+      if (this.busy) {
+        LoadingProgress().width(44).height(44).padding(11).color($r('app.color.accent'))
+      } else {
+        GlyphButton({
+          icon: $r('app.media.send'),
+          words: $r('app.string.send'),
+          on: this.ready(),
+          tint: $r('app.color.accent'),
+          act: () => {
+            this.send();
+          }
+        })
       }
-      .width(40)
-      .height(40)
-      .backgroundColor($r('app.color.accent'))
-      .enabled(this.ready())
-      .accessibilityText($r('app.string.send'))
-      .onClick(() => {
-        this.send();
+      MenuButton({
+        menu: () => {
+          this.moreMenu();
+        }
       })
     }
-    .margin({ right: 16 })
+    .margin({ right: 8 })
   }
 
   @Builder
@@ -674,6 +667,7 @@ export struct ComposePage {
       .height('100%')
     }
     .title(this.heading())
+    .backButtonIcon($r('app.media.close'))
     .menus(this.tools)
     .bindSheet($$this.later, this.laterSheet, {
       detents: [SheetSize.FIT_CONTENT],

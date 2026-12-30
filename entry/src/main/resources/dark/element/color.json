@@ -43,6 +43,14 @@
     {
       "name": "note",
       "value": "#3A3320"
+    },
+    {
+      "name": "star",
+      "value": "#F0A04B"
+    },
+    {
+      "name": "scrim",
+      "value": "#99000000"
     }
   ]
 }

@@ -1175,6 +1175,30 @@
     {
       "name": "no_own_folders",
       "value": "Chưa có thư mục nào."
+    },
+    {
+      "name": "search_in_mail",
+      "value": "Tìm trong thư"
+    },
+    {
+      "name": "compose",
+      "value": "Soạn thư"
+    },
+    {
+      "name": "menu",
+      "value": "Menu"
+    },
+    {
+      "name": "back",
+      "value": "Quay lại"
+    },
+    {
+      "name": "close",
+      "value": "Đóng"
+    },
+    {
+      "name": "clear_search",
+      "value": "Xoá nội dung tìm kiếm"
     }
   ]
 }
