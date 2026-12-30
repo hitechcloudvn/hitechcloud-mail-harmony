@@ -617,7 +617,10 @@ mod tests {
             has_attachments: None,
             has_invite: None,
             draft: false,
-            senders: Vec::new(),
+            senders: vec![ffi::Person {
+                name: "Ana".into(),
+                address: address.into(),
+            }],
             recipients: Vec::new(),
             message_key: None,
             latest_message_id: None,
