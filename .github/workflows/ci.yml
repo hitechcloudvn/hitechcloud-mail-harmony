@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # A version's tag, such as v0.1.0-hitechcloud.1, is built, checked and published.
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
@@ -50,3 +52,28 @@ jobs:
           name: hitechcloud-mail-harmony-unsigned
           path: entry/build/default/outputs/default/*.hap
           if-no-files-found: error
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [bridge, app]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The same package the app job built and kept, not a second build.
+      - run: gh run download "$GITHUB_RUN_ID" --name hitechcloud-mail-harmony-unsigned --dir built
+      - name: Name it, sum it and write its notes
+        run: |
+          python3 scripts/release-notes.py "${TAG#v}" > notes.md
+          mkdir release
+          mv built/*.hap "release/HiTechCloudMail-${TAG#v}-unsigned.hap"
+          cd release && sha256sum -- * > SHA256SUMS.txt
+      # A pre-release: it has to be signed before a device takes it.
+      - run: gh release create "$TAG" release/* --title "HiTechCloud Mail for HarmonyOS ${TAG#v}" --notes-file notes.md --verify-tag --prerelease

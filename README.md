@@ -6,7 +6,8 @@ same Rust mail engine as HiTechCloud Mail for
 [Android](https://github.com/hitechcloudvn/hitechcloud-mail-android) and
 [iOS](https://github.com/hitechcloudvn/hitechcloud-mail-ios).
 
-> **Early.** It builds, but has not been run on a HarmonyOS device yet, and is not released.
+> **Early.** It builds, but has not been run on a HarmonyOS device yet, and its
+> [releases](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases) are not signed.
 > Huawei phones on EMUI or HarmonyOS 4 and earlier run Android apps: use the
 > [Android app](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases) there.
 

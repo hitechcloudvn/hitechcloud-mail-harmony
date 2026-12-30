@@ -2,7 +2,11 @@
 
 ## [Unreleased]
 
-The first version, for HarmonyOS 5 and later:
+## [0.1.0-hitechcloud.1] - 2026-12-30
+
+The first version, for HarmonyOS 5 and later.
+
+**For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet. Huawei phones on EMUI or HarmonyOS 4 and earlier take the [Android app](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases) instead.
 
 - Google and Microsoft accounts, signed in on their own page through HiTechCloud ID.
 - IMAP and SMTP accounts, with their servers found from the address or typed in; several at once.
