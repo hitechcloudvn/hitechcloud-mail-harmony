@@ -8,6 +8,8 @@ Mail app for HarmonyOS 5 in ArkTS and ArkUI, early and not yet run on a device.
 
 Download: [PowerPoint](hitechcloud-mail-harmony-en.pptx) · [PDF](hitechcloud-mail-harmony-en.pdf)
 
+In Vietnamese: [full deck, PowerPoint](hitechcloud-mail-harmony-day-du-vi.pptx) · [PDF](hitechcloud-mail-harmony-day-du-vi.pdf) · [catalog](hitechcloud-mail-harmony-catalog-vi.pdf) · [handbook](hitechcloud-mail-harmony-so-tay-ky-thuat-vi.pdf) · [guides](../vi/README.md)
+
 ## A place in the HarmonyOS family
 
 | Before | With this project |
@@ -57,6 +59,7 @@ OHOS_NDK_HOME=.tools/sdk/20 ./scripts/build-native.sh
 
 - **Never run on a device.** Treat everything here as untested in practice
 - **No notifications.** And no background checks: snoozed and scheduled mail waits for the app to open
+- **Pictures load by default.** Turn that off in Settings if senders should not know you opened their mail
 - **Plain text editor.** A formatted draft from another app is saved again as plain text
 - **Two languages.** English and Vietnamese only
 

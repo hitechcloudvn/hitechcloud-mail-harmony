@@ -8,6 +8,8 @@
 
 **Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-vi.pdf)
 
+**Tài liệu tiếng Việt**: [mục lục](docs/vi/README.md) · [giới thiệu](docs/vi/GIOI-THIEU.md) · [hướng dẫn sử dụng](docs/vi/HUONG-DAN-SU-DUNG.md) · [kỹ thuật](docs/vi/KY-THUAT.md) · **Bài trình bày đầy đủ**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pdf) · [catalog](docs/presentation/hitechcloud-mail-harmony-catalog-vi.pdf) · [sổ tay](docs/presentation/hitechcloud-mail-harmony-so-tay-ky-thuat-vi.pdf)
+
 <p align="center"><img src="docs/presentation/images/features-vi.png" alt="Phần đã viết xong: Gộp mọi hộp thư đến; Tạm ẩn và nhắc lại; S/MIME và OpenPGP; Xem HTML an toàn; Soạn thư; Người gác cổng, bộ lọc"></p>
 
 ## Cách hoạt động
@@ -23,7 +25,8 @@
 - Tất cả hộp thư trong một danh sách, thư mục và tìm kiếm; thư được mã hoá trên máy.
 - Xong, xoá, gắn sao, đánh dấu đã đọc, báo thư rác, chuyển thư mục; tạm ẩn và nhắc khi chưa ai trả lời; chặn
   người gửi; huỷ đăng ký nhận thư.
-- Thư HTML hiển thị không chạy mã, không dùng mạng cho đến khi bạn tải ảnh.
+- Thư HTML hiển thị không chạy mã. Hình ảnh tự tải theo mặc định; khi bạn tắt Luôn tải hình ảnh, thư không dùng
+  mạng cho đến khi bạn bấm tải.
 - Logo thương hiệu đã xác minh (BIMI); kiểm tra chữ ký S/MIME và OpenPGP, xem được chứng chỉ.
 - Chứng chỉ S/MIME của bạn để ký, mã hoá thư gửi và đọc thư mã hoá.
 - Gom thư theo người gửi nếu bạn bật: mỗi người hoặc dịch vụ một hàng.

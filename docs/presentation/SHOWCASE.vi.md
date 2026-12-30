@@ -8,6 +8,8 @@
 
 Tải về: [PowerPoint](hitechcloud-mail-harmony-vi.pptx) · [PDF](hitechcloud-mail-harmony-vi.pdf)
 
+Bài trình bày đầy đủ: [PowerPoint](hitechcloud-mail-harmony-day-du-vi.pptx) · [PDF](hitechcloud-mail-harmony-day-du-vi.pdf) · [Catalog](hitechcloud-mail-harmony-catalog-vi.pdf) · [Sổ tay](hitechcloud-mail-harmony-so-tay-ky-thuat-vi.pdf) · [Tài liệu tiếng Việt](../vi/README.md)
+
 ## Có mặt trên HarmonyOS
 
 | Trước đây | Với dự án này |
@@ -57,6 +59,7 @@ OHOS_NDK_HOME=.tools/sdk/20 ./scripts/build-native.sh
 
 - **Chưa chạy trên máy thật.** Hãy xem mọi tính năng ở đây là chưa kiểm chứng
 - **Chưa có thông báo.** Cũng chưa kiểm tra trong nền: thư tạm ẩn, thư hẹn giờ chờ đến khi mở ứng dụng
+- **Hình ảnh tự tải theo mặc định.** Tắt trong Cài đặt, mục Đọc thư, nếu bạn không muốn người gửi biết
 - **Soạn thư dạng chữ thường.** Bản nháp có định dạng từ ứng dụng khác bị lưu lại thành chữ thường
 - **Hai ngôn ngữ.** Chỉ có tiếng Anh và tiếng Việt
 
