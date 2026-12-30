@@ -427,20 +427,25 @@ export struct ThreadPage {
     .onClick(act)
   }
 
-  /** Answers the latest message; an earlier one has them in its own menu. */
+  private latest(): Message {
+    return this.messages[this.messages.length - 1];
+  }
+
+  /** Answers the latest message; an earlier one has them in its own menu. Read as they
+   * are now, not as they were when it was built: a newer one can come while this is open. */
   @Builder
-  private answers(latest: Message) {
+  private answers() {
     Row({ space: 8 }) {
       this.answerButton($r('app.media.reply'), $r('app.string.reply'), () => {
-        this.answer(latest, 'reply');
+        this.answer(this.latest(), 'reply');
       })
-      if (reachesOthers(latest)) {
+      if (reachesOthers(this.latest())) {
         this.answerButton($r('app.media.reply_all'), $r('app.string.reply_all'), () => {
-          this.answer(latest, 'replyAll');
+          this.answer(this.latest(), 'replyAll');
         })
       }
       this.answerButton($r('app.media.forward'), $r('app.string.forward'), () => {
-        this.answer(latest, 'forward');
+        this.answer(this.latest(), 'forward');
       })
     }
     .width('100%')
@@ -526,7 +531,7 @@ export struct ThreadPage {
         .width('100%')
         .layoutWeight(1)
         if (this.messages.length > 0) {
-          this.answers(this.messages[this.messages.length - 1])
+          this.answers()
         }
       }
       .width('100%')
