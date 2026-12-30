@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.3.1-hitechcloud.1] - 2026-12-30
+
+**For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.
+
+- A label or folder deleted somewhere else no longer stops an account from checking for new mail.
+- People in spam are no longer suggested as recipients after a search that finds mail in Spam.
+- The mail engine is hitechcloud-mail-core 0.1.143-hitechcloud.1.
+
 ## [0.3.0-hitechcloud.1] - 2026-12-30
 
 **For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.
