@@ -1,17 +1,18 @@
+<p align="center"><img src="docs/presentation/images/banner-en.png" alt="HiTechCloud Mail for HarmonyOS: Mail app for HarmonyOS 5 in ArkTS and ArkUI, early and not yet run on a device"></p>
+
 # HiTechCloud Mail for HarmonyOS
 
 **English** · [Tiếng Việt](README.vi.md)
 
-A native email app for HarmonyOS 5 and later (HarmonyOS NEXT), written in ArkTS and ArkUI on the
-same Rust mail engine as HiTechCloud Mail for
-[desktop](https://github.com/hitechcloudvn/hitechcloud-mail-desktop),
-[Android](https://github.com/hitechcloudvn/hitechcloud-mail-android) and
-[iOS](https://github.com/hitechcloudvn/hitechcloud-mail-ios).
+A native email app for HarmonyOS NEXT, written in ArkTS and ArkUI on the same Rust engine as HiTechCloud Mail for desktop, Android and iOS. **It builds, but nobody has run it on a HarmonyOS device yet, and its releases are not signed.** Phones with EMUI or HarmonyOS 4 and earlier should use the [Android app](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases).
 
-> **Early.** It builds, but has not been run on a HarmonyOS device yet, and its
-> [releases](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases) are not signed.
-> Huawei phones on EMUI or HarmonyOS 4 and earlier run Android apps: use the
-> [Android app](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases) there.
+**Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-en.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-en.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-en.png" alt="Already written: One list for all inboxes; Snooze and reminders; S/MIME and OpenPGP; Safe HTML view; Writing; Gatekeeper and filters"></p>
+
+## How it works
+
+<p align="center"><img src="docs/presentation/images/flow-en.png" alt="ArkUI pages → Native module → Rust engine → Your provider"></p>
 
 ## What it does
 
@@ -66,3 +67,7 @@ short-lived access to the mailbox. There is no telemetry.
 ## License
 
 GPL-3.0-or-later: see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## Project documents
+
+[License](LICENSE) · [Notices](NOTICE) · [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Support](SUPPORT.md) · [Changelog](CHANGELOG.md)
