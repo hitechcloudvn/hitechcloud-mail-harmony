@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- A new layout. The search is one bar at the top, between the menu and the picture of the account shown.
+- The accounts, mailboxes, Gatekeeper, notes, filters, folders and settings are in a drawer: tap the menu, or swipe from the left edge.
+- In the list, unread mail is bold with its time in color, a star is one tap at the end of each conversation, and tapping a sender's picture chooses the conversation.
+- The Compose button says so, and shrinks to its glyph while you scroll down.
+- In a conversation: Mark as unread beside Done and Move to Trash, the star beside the subject, and Reply, Reply all and Forward always at the bottom. Earlier messages have them in their own menu.
+- Several conversations chosen: marking them read or unread is one tap.
+- Mark as unread also works in a conversation opened from Notes or Gatekeeper.
+
 ## [0.3.1-hitechcloud.1] - 2026-12-30
 
 **For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.

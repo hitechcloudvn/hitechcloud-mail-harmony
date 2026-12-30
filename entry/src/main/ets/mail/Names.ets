@@ -28,6 +28,34 @@ export function mailboxName(entry: MailboxEntry): ResourceStr {
   }
 }
 
+/** A mailbox's glyph beside its name. */
+export function mailboxGlyph(entry: MailboxEntry): Resource {
+  switch (entry.mailbox) {
+    case 'inbox':
+      return $r('app.media.inbox');
+    case 'starred':
+      return $r('app.media.star_outline');
+    case 'important':
+      return $r('app.media.important');
+    case 'snoozed':
+      return $r('app.media.clock');
+    case 'drafts':
+      return $r('app.media.compose');
+    case 'sent':
+      return $r('app.media.send');
+    case 'done':
+      return $r('app.media.archive');
+    case 'allMail':
+      return $r('app.media.mail');
+    case 'spam':
+      return $r('app.media.spam');
+    case 'trash':
+      return $r('app.media.trash_can');
+    default:
+      return $r('app.media.folder');
+  }
+}
+
 export function fileSize(bytes: number): string {
   if (bytes < 1024) {
     return `${bytes} B`;

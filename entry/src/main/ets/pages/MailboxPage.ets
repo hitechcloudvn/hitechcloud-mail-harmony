@@ -24,13 +24,16 @@ import {
 import { accountName, firstChoice } from '../mail/Accounts';
 import { longDate } from '../mail/Dates';
 import { MailError } from '../mail/MailError';
-import { mailboxName } from '../mail/Names';
+import { mailboxGlyph, mailboxName } from '../mail/Names';
 import { Compose } from '../mail/Compose';
 import { asks, SEARCH_WORDS, SearchWord, toggled } from '../mail/SearchWords';
 import { snoozeChoices } from '../mail/Snoozes';
 import { Undo, undoOf, undoOne } from '../mail/Undo';
+import { AvatarView } from '../views/AvatarView';
+import { GlyphButton, MenuButton } from '../views/GlyphButton';
 import { TimeChoice, TimeSheet } from '../views/TimeSheet';
 import { RowState, ThreadRowView } from '../views/ThreadRowView';
+import { FilterParams } from './FiltersPage';
 import { GatekeeperParams } from './GatekeeperPage';
 import { ThreadParams } from './ThreadPage';
 
@@ -41,6 +44,9 @@ const ALL = '';
 const PAGE = 50;
 /** How long a change can be undone from the bar, in ms. */
 const UNDO_TIME = 7000;
+/** How far from the left edge a swipe that draws the drawer out may start. */
+const EDGE = 48;
+const SEARCH_FIELD = 'searchField';
 
 @Component
 export struct MailboxPage {
@@ -53,7 +59,14 @@ export struct MailboxPage {
   @State private refreshing: boolean = false;
   @State private loadingMore: boolean = false;
   @State private notice: ResourceStr = '';
-  @State private menu: boolean = false;
+  /** The drawer with the accounts and mailboxes is out. */
+  @Consume('drawer') private drawer: boolean;
+  /** The search has the top bar. */
+  @Consume('searching') @Watch('searchingChanged') private searching: boolean;
+  /** What stands in the search field. */
+  @State private typed: string = '';
+  /** The Compose button is its glyph alone: the list is scrolling down. */
+  @State private small: boolean = false;
   /** What is searched for; empty shows the mailbox. */
   @State private query: string = '';
   /** The thread a time is being chosen for. */
@@ -61,6 +74,7 @@ export struct MailboxPage {
   /** Several threads are being chosen (Back ends it), and how many are. */
   @Consume('choosing') @Watch('choosingChanged') private selecting: boolean;
   @State private chosen: number = 0;
+  @State private chosenUnread: boolean = false;
   /** How many people Gatekeeper holds back from this inbox. */
   @State private waiting: number = 0;
   @State private emptying: boolean = false;
@@ -106,7 +120,28 @@ export struct MailboxPage {
     }
   }
 
-  /** The numbers in the menu: as last counted, then counted again. */
+  private searchingChanged(): void {
+    if (!this.searching) {
+      this.typed = '';
+      this.find('');
+    }
+  }
+
+  /** Shows another list, picked in the drawer or the account menu. */
+  private pick(accountId: string, entry: MailboxEntry): void {
+    this.drawer = false;
+    this.query = '';
+    this.searching = false;
+    this.show(accountId, entry);
+  }
+
+  /** Opens a page from the drawer. */
+  private go(page: string, params?: Object): void {
+    this.drawer = false;
+    this.pages.pushPathByName(page, params);
+  }
+
+  /** The numbers in the drawer: as last counted, then counted again. */
   private async count(look: boolean): Promise<void> {
     const accountId = this.accountId;
     if (accountId === ALL) {
@@ -122,8 +157,8 @@ export struct MailboxPage {
     }
   }
 
-  private openMenu(): void {
-    this.menu = true;
+  private openDrawer(): void {
+    this.drawer = true;
     this.count(false).then(() => this.count(true));
   }
 
@@ -180,6 +215,7 @@ export struct MailboxPage {
     this.nextPage = undefined;
     this.perAccount = PAGE;
     this.notice = '';
+    this.small = false;
     this.waiting = 0;
     this.stopChoosing();
     this.listMailboxes();
@@ -238,28 +274,29 @@ export struct MailboxPage {
     rows.forEach((row: RowState) => {
       row.chosen = chosen.has(`${row.accountId} ${row.id}`);
     });
-    this.chosen = rows.filter((row: RowState) => row.chosen).length;
+    this.countChosen(rows);
     return rows;
   }
 
   private stopChoosing(): void {
     this.selecting = false;
-    this.chosen = 0;
     this.rows.forEach((row: RowState) => {
       row.chosen = false;
     });
+    this.countChosen(this.rows);
   }
 
-  private choose(row: RowState, on: boolean): void {
-    if (row.chosen !== on) {
-      row.chosen = on;
-      this.chosen += on ? 1 : -1;
-    }
+  private countChosen(rows: RowState[]): void {
+    const chosen = rows.filter((row: RowState) => row.chosen);
+    this.chosen = chosen.length;
+    this.chosenUnread = chosen.some((row: RowState) => row.unread);
   }
 
-  private startChoosing(row: RowState): void {
-    this.selecting = true;
-    this.choose(row, true);
+  /** Chooses it, or no more: the first one starts choosing, and the last one ends it. */
+  private toggle(row: RowState): void {
+    row.chosen = !row.chosen;
+    this.countChosen(this.rows);
+    this.selecting = this.chosen > 0;
   }
 
   /** One change to all that are chosen; `leaves` takes them out of the list. */
@@ -484,6 +521,7 @@ export struct MailboxPage {
   private find(text: string): void {
     const query = text.trim();
     if (query.length === 0) {
+      this.typed = '';
       if (this.query.length > 0) {
         this.show(this.accountId, this.entry);
       }
@@ -491,6 +529,8 @@ export struct MailboxPage {
     }
     this.showing += 1;
     this.query = query;
+    this.typed = query;
+    this.searching = true;
     this.waiting = 0;
     this.stopChoosing();
     this.rows = [];
@@ -504,8 +544,9 @@ export struct MailboxPage {
     const at = this.rows.findIndex((one: RowState) => one.is(row));
     const showing = this.showing;
     if (at >= 0) {
-      this.choose(this.rows[at], false);
+      this.rows[at].chosen = false;
       this.rows.splice(at, 1);
+      this.countChosen(this.rows);
     }
     const changed = change();
     this.offer(undo, changed);
@@ -592,6 +633,11 @@ export struct MailboxPage {
         const shown = this.rows.find((one: RowState) => one.is(row)) ?? row;
         shown.unread = false;
       },
+      starred: row.starred,
+      starChanged: (starred: boolean) => {
+        const shown = this.rows.find((one: RowState) => one.is(row)) ?? row;
+        shown.starred = starred;
+      },
       leave: (change: () => Promise<Object | void>, undo?: Undo) => {
         this.leave(row, change, undo);
       },
@@ -669,7 +715,7 @@ export struct MailboxPage {
   private rowMenu(row: RowState) {
     Menu() {
       MenuItem({ content: $r('app.string.select') }).onClick(() => {
-        this.startChoosing(row);
+        this.toggle(row);
       })
       MenuItem({ content: row.starred ? $r('app.string.unstar') : $r('app.string.star') }).onClick(() => {
         this.star(row);
@@ -702,56 +748,51 @@ export struct MailboxPage {
     }
   }
 
-  @Builder
-  private chosenButton(icon: Resource, words: Resource, act: () => void) {
-    Button({ type: ButtonType.Circle }) {
-      Image(icon).width(22).height(22).fillColor($r('app.color.text_primary'))
-    }
-    .width(44)
-    .height(44)
-    .backgroundColor(Color.Transparent)
-    .enabled(this.chosen > 0)
-    .accessibilityText(words)
-    .onClick(act)
-  }
-
-  /** What can be done to those chosen, in place of the search field. */
+  /** What can be done to those chosen, in place of the search bar. */
   @Builder
   private chosenBar() {
-    Row({ space: 4 }) {
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.close')).width(22).height(22).fillColor($r('app.color.text_primary'))
-      }
-      .width(44)
-      .height(44)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText($r('app.string.cancel'))
-      .onClick(() => {
-        this.stopChoosing();
+    Row() {
+      GlyphButton({
+        icon: $r('app.media.close'), words: $r('app.string.cancel'), act: () => {
+          this.stopChoosing();
+        }
       })
-      Text(`${this.chosen}`).fontSize(16).fontWeight(FontWeight.Medium).fontColor($r('app.color.text_primary'))
+      Text(`${this.chosen}`)
+        .fontSize(18)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.text_primary'))
+        .padding({ left: 8 })
         .layoutWeight(1)
       if (this.entry.mailbox === 'inbox' && this.query.length === 0) {
-        this.chosenButton($r('app.media.archive'), $r('app.string.done'), () => {
-          this.actOnChosen('done', true);
+        GlyphButton({
+          icon: $r('app.media.archive'), words: $r('app.string.done'), on: this.chosen > 0, act: () => {
+            this.actOnChosen('done', true);
+          }
         })
       }
       if (this.entry.mailbox !== 'trash') {
-        this.chosenButton($r('app.media.trash_can'), $r('app.string.move_to_trash'), () => {
-          this.actOnChosen('trash', true);
+        GlyphButton({
+          icon: $r('app.media.trash_can'), words: $r('app.string.move_to_trash'), on: this.chosen > 0, act: () => {
+            this.actOnChosen('trash', true);
+          }
         })
       }
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.more')).width(22).height(22).fillColor($r('app.color.text_primary'))
-      }
-      .width(44)
-      .height(44)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText($r('app.string.more'))
-      .bindMenu(this.chosenMenu)
+      GlyphButton({
+        icon: this.chosenUnread ? $r('app.media.mail_open') : $r('app.media.mail'),
+        words: this.chosenUnread ? $r('app.string.mark_read') : $r('app.string.mark_unread'),
+        on: this.chosen > 0,
+        act: () => {
+          this.actOnChosen(this.chosenUnread ? 'markRead' : 'markUnread', false);
+        }
+      })
+      MenuButton({
+        menu: () => {
+          this.chosenMenu();
+        }
+      })
     }
     .width('100%')
-    .height(48)
+    .height(64)
     .padding({ left: 8, right: 8 })
   }
 
@@ -760,14 +801,9 @@ export struct MailboxPage {
     Menu() {
       MenuItem({ content: $r('app.string.select_all') }).onClick(() => {
         this.rows.forEach((row: RowState) => {
-          this.choose(row, true);
+          row.chosen = true;
         });
-      })
-      MenuItem({ content: $r('app.string.mark_read') }).enabled(this.chosen > 0).onClick(() => {
-        this.actOnChosen('markRead', false);
-      })
-      MenuItem({ content: $r('app.string.mark_unread') }).enabled(this.chosen > 0).onClick(() => {
-        this.actOnChosen('markUnread', false);
+        this.countChosen(this.rows);
       })
       MenuItem({ content: $r('app.string.star') }).enabled(this.chosen > 0).onClick(() => {
         this.actOnChosen('star', false);
@@ -832,8 +868,14 @@ export struct MailboxPage {
   }
 
   @Builder
-  private menuRow(text: ResourceStr, chosen: boolean, count: number, chose: () => void) {
-    Row({ space: 8 }) {
+  private menuRow(glyph: Resource, text: ResourceStr, chosen: boolean, count: number, chose: () => void) {
+    Row({ space: 16 }) {
+      Image(glyph)
+        .width(22)
+        .height(22)
+        .fillColor(chosen ? $r('app.color.accent') : $r('app.color.text_secondary'))
+        .accessibilityText($r('app.string.selected'))
+        .accessibilityLevel(chosen ? 'yes' : 'no')
       Text(text)
         .fontSize(16)
         .fontColor(chosen ? $r('app.color.accent') : $r('app.color.text_primary'))
@@ -847,8 +889,10 @@ export struct MailboxPage {
           .fontColor(chosen ? $r('app.color.accent') : $r('app.color.text_secondary'))
       }
     }
-    .width('100%')
-    .padding({ left: 20, right: 20, top: 12, bottom: 12 })
+    .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+    .margin({ right: 12 })
+    .borderRadius({ topRight: 24, bottomRight: 24 })
+    .backgroundColor(chosen ? $r('app.color.surface') : Color.Transparent)
     .accessibilityGroup(true)
     .onClick(chose)
   }
@@ -862,44 +906,61 @@ export struct MailboxPage {
       .padding({ left: 20, top: 16, bottom: 4 })
   }
 
+  /** Everywhere to go: the accounts, the mailboxes of the one shown, and the app's own pages. */
   @Builder
-  private sheet() {
+  private places() {
     Scroll() {
       Column() {
+        Text($r('app.string.app_name'))
+          .fontSize(20)
+          .fontWeight(FontWeight.Bold)
+          .fontColor($r('app.color.text_primary'))
+          .width('100%')
+          .padding({ left: 20, top: 20, bottom: 4 })
         this.heading($r('app.string.accounts'))
         if (this.accounts.length > 1) {
-          this.menuRow($r('app.string.all_inboxes'), this.accountId === ALL, 0, () => {
-            this.menu = false;
-            this.show(ALL, INBOX);
+          this.menuRow($r('app.media.inbox'), $r('app.string.all_inboxes'), this.accountId === ALL, 0, () => {
+            this.pick(ALL, INBOX);
           })
         }
         ForEach(this.accounts, (one: Account) => {
-          this.menuRow(accountName(one), one.id === this.accountId, 0, () => {
-            this.menu = false;
-            this.show(one.id, INBOX);
+          this.menuRow($r('app.media.person'), accountName(one), one.id === this.accountId, 0, () => {
+            this.pick(one.id, INBOX);
           })
-        }, (one: Account) => `${one.id} ${accountName(one)}`)
-        this.menuRow($r('app.string.add_account'), false, 0, () => {
-          this.menu = false;
-          this.pages.pushPathByName('addAccount', undefined);
-        })
-        this.menuRow($r('app.string.notes'), false, 0, () => {
-          this.menu = false;
-          this.pages.pushPathByName('notes', undefined);
-        })
-        this.menuRow($r('app.string.settings'), false, 0, () => {
-          this.menu = false;
-          this.pages.pushPathByName('settings', undefined);
+        }, (one: Account) => `${one.id} ${accountName(one)} ${one.id === this.accountId}`)
+        this.menuRow($r('app.media.add'), $r('app.string.add_account'), false, 0, () => {
+          this.go('addAccount');
         })
         if (this.accountId !== ALL) {
           this.heading($r('app.string.mailboxes'))
           ForEach(this.entries.length > 0 ? this.entries : [INBOX], (one: MailboxEntry) => {
-            this.menuRow(mailboxName(one), one.mailbox === this.entry.mailbox, this.counts.get(one.mailbox) ?? 0, () => {
-              this.menu = false;
-              this.show(this.accountId, one);
+            this.menuRow(mailboxGlyph(one), mailboxName(one), one.mailbox === this.entry.mailbox,
+              this.counts.get(one.mailbox) ?? 0, () => {
+              this.pick(this.accountId, one);
             })
-          }, (one: MailboxEntry) => `${one.mailbox} ${one.name ?? ''} ${this.counts.get(one.mailbox) ?? 0}`)
+          }, (one: MailboxEntry) =>
+          `${one.mailbox} ${one.name ?? ''} ${this.counts.get(one.mailbox) ?? 0} ${one.mailbox === this.entry.mailbox}`)
         }
+        Divider().color($r('app.color.line')).margin({ top: 12, bottom: 8 })
+        this.menuRow($r('app.media.seal'), $r('app.string.gatekeeper'), false, 0, () => {
+          this.drawer = false;
+          this.openGatekeeper();
+        })
+        this.menuRow($r('app.media.note'), $r('app.string.notes'), false, 0, () => {
+          this.go('notes');
+        })
+        if (this.accountId !== ALL) {
+          this.menuRow($r('app.media.filter'), $r('app.string.filters'), false, 0, () => {
+            const params: FilterParams = { accountId: this.accountId };
+            this.go('filters', params);
+          })
+          this.menuRow($r('app.media.folder'), $r('app.string.folders'), false, 0, () => {
+            this.go('folders', this.accountId);
+          })
+        }
+        this.menuRow($r('app.media.settings'), $r('app.string.settings'), false, 0, () => {
+          this.go('settings');
+        })
       }
       .padding({ bottom: 32 })
     }
@@ -908,58 +969,219 @@ export struct MailboxPage {
     .height('100%')
   }
 
+  /** The drawer over the dimmed page: a tap beside it, a swipe back or Back closes it. */
+  @Builder
+  private drawerOver() {
+    Column()
+      .width('100%')
+      .height('100%')
+      .backgroundColor($r('app.color.scrim'))
+      .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+      .transition(TransitionEffect.OPACITY.animation({ duration: 200 }))
+      .accessibilityText($r('app.string.close'))
+      .onClick(() => {
+        this.drawer = false;
+      })
+    Stack() {
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor($r('app.color.background'))
+        .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+      this.places()
+    }
+    .width('84%')
+    .constraintSize({ maxWidth: 320 })
+    .height('100%')
+    .transition(TransitionEffect.move(TransitionEdge.START).animation({ duration: 250, curve: Curve.EaseOut }))
+    .gesture(PanGesture({ direction: PanDirection.Left, distance: 16 }).onActionEnd((event: GestureEvent) => {
+      if (event.offsetX < -40) {
+        this.drawer = false;
+      }
+    }))
+  }
+
+  /** The account whose picture is in the top bar. */
+  private shownAccount(): Account {
+    return this.accounts.find((one: Account) => one.id === this.accountId) ??
+      firstChoice(this.accounts) ?? this.accounts[0];
+  }
+
+  @Builder
+  private accountMenu() {
+    Menu() {
+      if (this.accounts.length > 1) {
+        MenuItem({ content: $r('app.string.all_inboxes') }).selected(this.accountId === ALL).onClick(() => {
+          this.pick(ALL, INBOX);
+        })
+      }
+      ForEach(this.accounts, (one: Account) => {
+        MenuItem({ content: accountName(one) }).selected(one.id === this.accountId).onClick(() => {
+          this.pick(one.id, INBOX);
+        })
+      }, (one: Account) => `${one.id} ${accountName(one)}`)
+      MenuItem({ content: $r('app.string.add_account') }).onClick(() => {
+        this.go('addAccount');
+      })
+      MenuItem({ content: $r('app.string.settings') }).onClick(() => {
+        this.go('settings');
+      })
+    }
+  }
+
+  /** The search bar: the drawer, the search, and the account whose mail is shown. */
+  @Builder
+  private topBar() {
+    Row() {
+      GlyphButton({
+        icon: $r('app.media.menu'), words: $r('app.string.menu'), act: () => {
+          this.openDrawer();
+        }
+      })
+      Text($r('app.string.search_in_mail'))
+        .fontSize(16)
+        .fontColor($r('app.color.text_secondary'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .height('100%')
+        .padding({ left: 4 })
+        .layoutWeight(1)
+        .onClick(() => {
+          this.searching = true;
+        })
+      if (this.accounts.length > 0) {
+        Stack() {
+          AvatarView({
+            name: accountName(this.shownAccount()),
+            address: this.shownAccount().email,
+            authenticity: 'unknown',
+            side: 32
+          })
+        }
+        .width(44)
+        .height(44)
+        .accessibilityText($r('app.string.accounts'))
+        .bindMenu(this.accountMenu)
+      }
+    }
+    .height(48)
+    .padding({ left: 4, right: 4 })
+    .margin({ left: 16, right: 16, top: 8, bottom: 8 })
+    .borderRadius(24)
+    .backgroundColor($r('app.color.surface'))
+  }
+
+  /** The same bar while searching. */
+  @Builder
+  private searchBar() {
+    Row() {
+      GlyphButton({
+        icon: $r('app.media.back'), words: $r('app.string.back'), act: () => {
+          this.searching = false;
+        }
+      })
+      TextInput({ text: $$this.typed, placeholder: $r('app.string.search_in_mail') })
+        .id(SEARCH_FIELD)
+        .enterKeyType(EnterKeyType.Search)
+        .backgroundColor(Color.Transparent)
+        .padding({ left: 4, right: 4 })
+        .layoutWeight(1)
+        .onAppear(() => {
+          if (this.query.length === 0) {
+            // Once it is laid out: only then can it take the keyboard.
+            setTimeout(() => {
+              try {
+                this.getUIContext().getFocusController().requestFocus(SEARCH_FIELD);
+              } catch (_) {
+                // A tap on it does the same.
+              }
+            }, 50);
+          }
+        })
+        .onSubmit(() => {
+          this.find(this.typed);
+        })
+        .onChange((text: string) => {
+          if (text.length === 0 && this.searching) {
+            this.find('');
+          }
+        })
+      if (this.typed.length > 0) {
+        GlyphButton({
+          icon: $r('app.media.close'), words: $r('app.string.clear_search'), act: () => {
+            this.typed = '';
+          }
+        })
+      }
+    }
+    .height(48)
+    .padding({ left: 4, right: 4 })
+    .margin({ left: 16, right: 16, top: 8, bottom: 8 })
+    .borderRadius(24)
+    .backgroundColor($r('app.color.surface'))
+  }
+
+  @Builder
+  private listMenu() {
+    Menu() {
+      if (this.entry.mailbox === 'inbox') {
+        MenuItem({ content: $r('app.string.unread') }).onClick(() => {
+          this.find('in:inbox is:unread');
+        })
+      }
+      MenuItem({ content: $r('app.string.select') }).enabled(this.rows.length > 0).onClick(() => {
+        this.selecting = true;
+      })
+      if ((this.entry.mailbox === 'trash' || this.entry.mailbox === 'spam') && this.accountId !== ALL) {
+        MenuItem({ content: this.entry.mailbox === 'trash' ? $r('app.string.empty_trash') : $r('app.string.empty_spam') })
+          .enabled(!this.emptying && this.rows.length > 0)
+          .onClick(() => {
+            this.askToEmpty();
+          })
+      }
+    }
+  }
+
+  /** Which list this is, and what can be done with all of it. */
+  @Builder
+  private listLine() {
+    Row({ space: 8 }) {
+      Text(this.accountId === ALL ? $r('app.string.all_inboxes') : mailboxName(this.entry))
+        .fontSize(14)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.text_primary'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .flexShrink(1)
+      Text(this.accountId === ALL ? '' : this.named(this.accountId))
+        .fontSize(12)
+        .fontColor($r('app.color.text_secondary'))
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
+      MenuButton({
+        tint: $r('app.color.text_secondary'),
+        menu: () => {
+          this.listMenu();
+        }
+      })
+    }
+    .width('100%')
+    .height(40)
+    .padding({ left: 16, right: 12 })
+  }
+
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
       Column() {
-        Row({ space: 8 }) {
-          Button({ type: ButtonType.Circle }) {
-            Image($r('app.media.menu')).width(22).height(22).fillColor($r('app.color.text_primary'))
-          }
-          .width(40)
-          .height(40)
-          .backgroundColor(Color.Transparent)
-          .accessibilityText($r('app.string.mailboxes'))
-          .onClick(() => {
-            this.openMenu();
-          })
-          .bindSheet($$this.menu, this.sheet, {
-            detents: [SheetSize.MEDIUM, SheetSize.LARGE],
-            backgroundColor: $r('app.color.background')
-          })
-          Column() {
-            Text(this.accountId === ALL ? $r('app.string.all_inboxes') : mailboxName(this.entry))
-              .fontSize(20)
-              .fontWeight(FontWeight.Bold)
-              .fontColor($r('app.color.text_primary'))
-              .maxLines(1)
-            if (this.accountId !== ALL) {
-              Text(this.named(this.accountId))
-                .fontSize(12)
-                .fontColor($r('app.color.text_secondary'))
-                .maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-            }
-          }
-          .alignItems(HorizontalAlign.Start)
-          .layoutWeight(1)
-        }
-        .padding({ left: 8, right: 16, top: 8, bottom: 4 })
         if (this.selecting) {
           this.chosenBar()
+        } else if (this.searching) {
+          this.searchBar()
+          this.searchWords()
         } else {
-          Search({ value: this.query, placeholder: $r('app.string.search') })
-            .margin({ left: 16, right: 16, bottom: 4 })
-            .onSubmit((text: string) => {
-              this.find(text);
-            })
-            .onChange((text: string) => {
-              if (text.length === 0) {
-                this.find('');
-              }
-            })
-          if (this.entry.mailbox === 'inbox' || this.query.length > 0) {
-            this.searchWords()
-          }
+          this.topBar()
+          this.listLine()
         }
         if (this.notice !== '') {
           Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%').padding({ left: 16, right: 16, top: 8 })
@@ -980,16 +1202,6 @@ export struct MailboxPage {
             this.openGatekeeper();
           })
         }
-        if ((this.entry.mailbox === 'trash' || this.entry.mailbox === 'spam') && this.accountId !== ALL &&
-          this.query.length === 0 && this.rows.length > 0 && !this.selecting) {
-          Button(this.entry.mailbox === 'trash' ? $r('app.string.empty_trash') : $r('app.string.empty_spam'),
-            { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
-            .fontColor($r('app.color.bad'))
-            .enabled(!this.emptying)
-            .onClick(() => {
-              this.askToEmpty();
-            })
-        }
         Refresh({ refreshing: $$this.refreshing }) {
           List() {
             ForEach(this.rows, (row: RowState) => {
@@ -997,7 +1209,12 @@ export struct MailboxPage {
                 ThreadRowView({
                   row: row,
                   account: this.accountId === ALL ? this.named(row.accountId) : '',
-                  selecting: this.selecting
+                  pick: () => {
+                    this.toggle(row);
+                  },
+                  star: () => {
+                    this.star(row);
+                  }
                 })
               }
               .swipeAction({ end: () => {
@@ -1005,7 +1222,7 @@ export struct MailboxPage {
               } })
               .onClick(() => {
                 if (this.selecting) {
-                  this.choose(row, !row.chosen);
+                  this.toggle(row);
                 } else {
                   this.openThread(row);
                 }
@@ -1035,6 +1252,14 @@ export struct MailboxPage {
           .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .width('100%')
           .height('100%')
+          .onDidScroll((offset: number, state: ScrollState) => {
+            if (state !== ScrollState.Idle && Math.abs(offset) > 1) {
+              this.small = offset > 0;
+            }
+          })
+          .onReachStart(() => {
+            this.small = false;
+          })
           .onReachEnd(() => {
             this.more();
           })
@@ -1046,16 +1271,30 @@ export struct MailboxPage {
       }
       .width('100%')
       .height('100%')
+      .accessibilityLevel(this.drawer ? 'no-hide-descendants' : 'auto')
+      .parallelGesture(PanGesture({ direction: PanDirection.Right, distance: 16 }).onActionEnd((event: GestureEvent) => {
+        const from = event.fingerList.length > 0 ? event.fingerList[0].localX - event.offsetX : EDGE;
+        if (from < EDGE && event.offsetX > 40 && !this.selecting && !this.searching) {
+          this.openDrawer();
+        }
+      }))
 
-      Button({ type: ButtonType.Circle }) {
-        Image($r('app.media.compose')).width(24).height(24).fillColor(Color.White)
+      Button({ type: ButtonType.Capsule }) {
+        Row({ space: 10 }) {
+          Image($r('app.media.compose')).width(24).height(24).fillColor(Color.White)
+          if (!this.small) {
+            Text($r('app.string.compose')).fontSize(16).fontWeight(FontWeight.Medium).fontColor(Color.White).maxLines(1)
+          }
+        }
+        .padding({ left: 16, right: this.small ? 16 : 20 })
       }
-      .width(56)
       .height(56)
       .margin(20)
+      .animation({ duration: 200, curve: Curve.EaseOut })
       .backgroundColor($r('app.color.accent'))
       .shadow(ShadowStyle.OUTER_DEFAULT_MD)
-      .accessibilityText($r('app.string.new_message'))
+      .accessibilityText($r('app.string.compose'))
+      .accessibilityLevel(this.drawer ? 'no-hide-descendants' : 'auto')
       .onClick(() => {
         const from = this.accountId !== ALL ? this.accountId :
           (firstChoice(this.accounts) ?? this.accounts[0]).id;
@@ -1069,6 +1308,14 @@ export struct MailboxPage {
         .width('100%')
         .hitTestBehavior(HitTestMode.Transparent)
       }
+      Stack({ alignContent: Alignment.TopStart }) {
+        if (this.drawer) {
+          this.drawerOver()
+        }
+      }
+      .width('100%')
+      .height('100%')
+      .hitTestBehavior(this.drawer ? HitTestMode.Default : HitTestMode.Transparent)
     }
     .width('100%')
     .height('100%')
