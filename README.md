@@ -1,5 +1,7 @@
 # HiTechCloud Mail for HarmonyOS
 
+**English** · [Tiếng Việt](README.vi.md)
+
 A native email app for HarmonyOS 5 and later (HarmonyOS NEXT), written in ArkTS and ArkUI on the
 same Rust mail engine as HiTechCloud Mail for
 [desktop](https://github.com/hitechcloudvn/hitechcloud-mail-desktop),
@@ -13,7 +15,7 @@ same Rust mail engine as HiTechCloud Mail for
 
 ## What it does
 
-- Google and Microsoft accounts signed in on their own page, and IMAP and SMTP accounts with their servers found from the address.
+- Google and Microsoft accounts through HiTechCloud ID (once HiTechCloud has opened that sign-in; until then Gmail works with an app password), and IMAP and SMTP accounts with their servers found from the address.
 - All inboxes in one list, mailboxes, folders and search; mail kept encrypted on the device.
 - Done, trash, star, read, spam and move; snooze, and reminders when nobody replies; blocked senders; unsubscribe.
 - HTML mail in a view without scripts, and without network until you load its pictures.
@@ -31,6 +33,23 @@ same Rust mail engine as HiTechCloud Mail for
 Notifications and background checks (so snoozed mail comes back, and mail to send later goes, once the
 app is open, and filters work when it refreshes), formatting when writing (a draft formatted elsewhere is
 saved again as plain text), and the rest of what the Android app has.
+
+## Get it
+
+Each [release](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases) carries a HAP that is
+**not signed**. A HarmonyOS device installs only signed apps, so for now it is for developers: sign it, or
+the build of your own, with a Huawei developer account in DevEco Studio.
+
+## HiTechCloud Mail everywhere
+
+| Where | Get it | Languages |
+| --- | --- | --- |
+| [Mac, Windows, Linux](https://github.com/hitechcloudvn/hitechcloud-mail-desktop) | [Releases](https://github.com/hitechcloudvn/hitechcloud-mail-desktop/releases/latest), or [Homebrew](https://github.com/hitechcloudvn/homebrew-tap) | 26 |
+| [Android](https://github.com/hitechcloudvn/hitechcloud-mail-android) | [Releases](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases) | 26 |
+| [iPhone and iPad](https://github.com/hitechcloudvn/hitechcloud-mail-ios) | [Releases](https://github.com/hitechcloudvn/hitechcloud-mail-ios/releases) | 26 |
+| [HarmonyOS](https://github.com/hitechcloudvn/hitechcloud-mail-harmony) | [Releases](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases) (not run on a device yet) | English, Vietnamese |
+
+All of them run the same [mail engine](https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core), written in Rust.
 
 ## Building
 
