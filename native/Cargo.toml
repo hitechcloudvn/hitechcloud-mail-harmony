@@ -1,6 +1,6 @@
 [package]
 name = "hitechcloud-mail-harmony"
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 description = "HiTechCloud Mail's mail engine for HarmonyOS: a Node-API module over hitechcloud-mail-ffi."
 license = "GPL-3.0-or-later"
@@ -12,7 +12,7 @@ name = "hitechcloud_mail_harmony"
 
 [dependencies]
 # The engine, at one commit: what the app is built from is in the lock file.
-hitechcloud-mail-ffi = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", rev = "5f72de9c16aefb821fd9620a62940766a447ed48" }
+hitechcloud-mail-ffi = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", rev = "2ae2daa45c429d6d1263f8d437163aa94fe9c294" }
 napi-ohos = { version = "1.2", default-features = false, features = ["napi8", "tokio_rt"] }
 napi-derive-ohos = "1.2"
 tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
@@ -28,4 +28,4 @@ strip = "symbols"
 # The engine's own patch of imap-proto, which a dependency's patches do not bring along:
 # the same commit as the engine (`vendor/imap-proto/HITECHCLOUD_MAIL.md` there).
 [patch.crates-io]
-imap-proto = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", rev = "5f72de9c16aefb821fd9620a62940766a447ed48" }
+imap-proto = { git = "https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core", rev = "2ae2daa45c429d6d1263f8d437163aa94fe9c294" }

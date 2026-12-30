@@ -1760,8 +1760,8 @@ checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
 
 [[package]]
 name = "hitechcloud-mail-core"
-version = "0.1.142-hitechcloud.1"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=5f72de9c16aefb821fd9620a62940766a447ed48#5f72de9c16aefb821fd9620a62940766a447ed48"
+version = "0.1.143-hitechcloud.1"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=2ae2daa45c429d6d1263f8d437163aa94fe9c294#2ae2daa45c429d6d1263f8d437163aa94fe9c294"
 dependencies = [
  "anyhow",
  "apple-native-keyring-store",
@@ -1810,8 +1810,8 @@ dependencies = [
 
 [[package]]
 name = "hitechcloud-mail-ffi"
-version = "0.1.142-hitechcloud.1"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=5f72de9c16aefb821fd9620a62940766a447ed48#5f72de9c16aefb821fd9620a62940766a447ed48"
+version = "0.1.143-hitechcloud.1"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=2ae2daa45c429d6d1263f8d437163aa94fe9c294#2ae2daa45c429d6d1263f8d437163aa94fe9c294"
 dependencies = [
  "anyhow",
  "chrono",
@@ -1823,7 +1823,7 @@ dependencies = [
 
 [[package]]
 name = "hitechcloud-mail-harmony"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "hitechcloud-mail-ffi",
  "napi-build-ohos",
@@ -2106,7 +2106,7 @@ dependencies = [
 [[package]]
 name = "imap-proto"
 version = "0.16.7"
-source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=5f72de9c16aefb821fd9620a62940766a447ed48#5f72de9c16aefb821fd9620a62940766a447ed48"
+source = "git+https://github.com/hitechcloudvn/hitechcloud-mail-desktop-core?rev=2ae2daa45c429d6d1263f8d437163aa94fe9c294#2ae2daa45c429d6d1263f8d437163aa94fe9c294"
 dependencies = [
  "nom 7.1.3",
 ]
