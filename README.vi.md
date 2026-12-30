@@ -18,6 +18,8 @@
 
 - Tài khoản Google và Microsoft qua HiTechCloud ID (khi HiTechCloud mở cách đăng nhập này; trước lúc đó Gmail
   dùng mật khẩu ứng dụng), và tài khoản IMAP, SMTP tự tìm máy chủ từ địa chỉ.
+- Thanh tìm kiếm ở đầu mỗi danh sách, hộp thư và tài khoản trong menu trượt từ bên trái, nút Soạn thư ở góc dưới
+  bên phải.
 - Tất cả hộp thư trong một danh sách, thư mục và tìm kiếm; thư được mã hoá trên máy.
 - Xong, xoá, gắn sao, đánh dấu đã đọc, báo thư rác, chuyển thư mục; tạm ẩn và nhắc khi chưa ai trả lời; chặn
   người gửi; huỷ đăng ký nhận thư.

@@ -17,6 +17,7 @@ A native email app for HarmonyOS NEXT, written in ArkTS and ArkUI on the same Ru
 ## What it does
 
 - Google and Microsoft accounts through HiTechCloud ID (once HiTechCloud has opened that sign-in; until then Gmail works with an app password), and IMAP and SMTP accounts with their servers found from the address.
+- A search bar at the top of every list, your mailboxes and accounts in a drawer from the left, and Compose at the bottom right.
 - All inboxes in one list, mailboxes, folders and search; mail kept encrypted on the device.
 - Done, trash, star, read, spam and move; snooze, and reminders when nobody replies; blocked senders; unsubscribe.
 - HTML mail in a view without scripts, and without network until you load its pictures.
