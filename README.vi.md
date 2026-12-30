@@ -1,14 +1,18 @@
+<p align="center"><img src="docs/presentation/images/banner-vi.png" alt="HiTechCloud Mail cho HarmonyOS: Ứng dụng thư cho HarmonyOS 5 bằng ArkTS và ArkUI, chưa chạy thử trên máy thật"></p>
+
 # HiTechCloud Mail cho HarmonyOS
 
 [English](README.md) · **Tiếng Việt**
 
-Ứng dụng thư cho HarmonyOS 5 trở lên (HarmonyOS NEXT), viết bằng ArkTS và ArkUI, dùng chung lõi thư Rust
-với HiTechCloud Mail trên máy tính, Android và iOS.
+Ứng dụng email cho HarmonyOS NEXT, viết bằng ArkTS và ArkUI trên cùng lõi Rust với HiTechCloud Mail cho máy tính, Android và iOS. **Ứng dụng dựng được nhưng chưa ai chạy trên thiết bị HarmonyOS, và các bản phát hành chưa được ký.** Điện thoại dùng EMUI hoặc HarmonyOS 4 trở về trước nên cài [bản Android](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases).
 
-> **Giai đoạn đầu.** Ứng dụng dựng được nhưng chưa chạy thử trên thiết bị HarmonyOS nào, và các
-> [bản phát hành](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases) chưa được ký.
-> Điện thoại Huawei chạy EMUI hoặc HarmonyOS 4 trở về trước dùng được ứng dụng Android: hãy cài
-> [bản Android](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases).
+**Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-vi.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-vi.png" alt="Phần đã viết xong: Gộp mọi hộp thư đến; Tạm ẩn và nhắc lại; S/MIME và OpenPGP; Xem HTML an toàn; Soạn thư; Người gác cổng, bộ lọc"></p>
+
+## Cách hoạt động
+
+<p align="center"><img src="docs/presentation/images/flow-vi.png" alt="Trang ArkUI → Mô-đun native → Lõi Rust → Nhà cung cấp thư"></p>
 
 ## Tính năng
 
@@ -55,3 +59,7 @@ Tất cả dùng chung một [lõi thư](https://github.com/hitechcloudvn/hitech
 ## Giấy phép
 
 GPL-3.0-or-later: xem [LICENSE](LICENSE) và [NOTICE](NOTICE).
+
+## Tài liệu dự án
+
+[Giấy phép](LICENSE) · [Thông báo pháp lý](NOTICE) · [Chính sách bảo mật](SECURITY.md) · [Đóng góp](CONTRIBUTING.md) · [Quy tắc ứng xử](CODE_OF_CONDUCT.md) · [Hỗ trợ](SUPPORT.md) · [Nhật ký thay đổi](CHANGELOG.md)
