@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.4.0-hitechcloud.1] - 2026-12-31
+
+**For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.
+
 - A new layout. The search is one bar at the top, between the menu and the picture of the account shown.
 - The accounts, mailboxes, Gatekeeper, notes, filters, folders and settings are in a drawer: tap the menu, or swipe from the left edge.
 - In the list, unread mail is bold with its time in color, a star is one tap at the end of each conversation, and tapping a sender's picture chooses the conversation.
