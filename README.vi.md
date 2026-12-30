@@ -24,6 +24,7 @@
 - Thư HTML hiển thị không chạy mã, không dùng mạng cho đến khi bạn tải ảnh.
 - Logo thương hiệu đã xác minh (BIMI); kiểm tra chữ ký S/MIME và OpenPGP, xem được chứng chỉ.
 - Chứng chỉ S/MIME của bạn để ký, mã hoá thư gửi và đọc thư mã hoá.
+- Gom thư theo người gửi nếu bạn bật: mỗi người hoặc dịch vụ một hàng.
 - Người gác cổng cho người lạ, bộ lọc, ghi chú riêng, xử lý nhiều cuộc trò chuyện cùng lúc.
 - Soạn, trả lời, chuyển tiếp kèm tệp, chữ ký, gợi ý địa chỉ, mẫu thư, thư nháp, hoàn tác gửi và gửi sau.
 - Tiếng Anh và tiếng Việt.

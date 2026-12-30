@@ -14,6 +14,7 @@ import {
   mailboxCounts,
   MailboxEntry,
   mailboxes,
+  preferences,
   refreshMailbox,
   search,
   snooze,
@@ -26,12 +27,14 @@ import { longDate } from '../mail/Dates';
 import { MailError } from '../mail/MailError';
 import { mailboxGlyph, mailboxName } from '../mail/Names';
 import { Compose } from '../mail/Compose';
+import { GROUP_BY_SENDER, linesOf, ListLine } from '../mail/Senders';
 import { asks, SEARCH_WORDS, SearchWord, toggled } from '../mail/SearchWords';
 import { snoozeChoices } from '../mail/Snoozes';
 import { Undo, undoOf, undoOne } from '../mail/Undo';
 import { AvatarView } from '../views/AvatarView';
 import { GlyphButton, MenuButton } from '../views/GlyphButton';
 import { TimeChoice, TimeSheet } from '../views/TimeSheet';
+import { SenderGroupView } from '../views/SenderGroupView';
 import { RowState, ThreadRowView } from '../views/ThreadRowView';
 import { FilterParams } from './FiltersPage';
 import { GatekeeperParams } from './GatekeeperPage';
@@ -56,6 +59,12 @@ export struct MailboxPage {
   @State private entry: MailboxEntry = INBOX;
   @State private entries: MailboxEntry[] = [];
   @State private rows: RowState[] = [];
+  /** Mail is grouped by sender: Settings says so here when that changes. */
+  @StorageProp(GROUP_BY_SENDER) @Watch('groupingChanged') private grouping: boolean = preferences().groupBySender;
+  /** The senders whose conversations are shown under their line. */
+  @State private openSenders: string[] = [];
+  /** Counts the changes to rows that a sender's line shows too, to draw it again. */
+  @State private turn: number = 0;
   @State private refreshing: boolean = false;
   @State private loadingMore: boolean = false;
   @State private notice: ResourceStr = '';
@@ -111,6 +120,13 @@ export struct MailboxPage {
         this.rows = this.rows.filter((row: RowState) => ids.includes(row.accountId));
         this.refresh();
       }
+    }
+  }
+
+  private groupingChanged(): void {
+    // A search lists each conversation; the mailbox is read again after it.
+    if (this.query.length === 0) {
+      this.show(this.accountId, this.entry);
     }
   }
 
@@ -212,6 +228,7 @@ export struct MailboxPage {
     this.entry = entry;
     this.query = '';
     this.rows = [];
+    this.openSenders = [];
     this.nextPage = undefined;
     this.perAccount = PAGE;
     this.notice = '';
@@ -290,6 +307,7 @@ export struct MailboxPage {
     const chosen = rows.filter((row: RowState) => row.chosen);
     this.chosen = chosen.length;
     this.chosenUnread = chosen.some((row: RowState) => row.unread);
+    this.turn += 1;
   }
 
   /** Chooses it, or no more: the first one starts choosing, and the last one ends it. */
@@ -297,6 +315,28 @@ export struct MailboxPage {
     row.chosen = !row.chosen;
     this.countChosen(this.rows);
     this.selecting = this.chosen > 0;
+  }
+
+  /** Chooses all of a sender's conversations, or no more. */
+  private toggleGroup(line: ListLine): void {
+    const chosen = !line.chosen;
+    line.group.forEach((row: RowState) => {
+      row.chosen = chosen;
+    });
+    this.countChosen(this.rows);
+    this.selecting = this.chosen > 0;
+  }
+
+  /** Shows a sender's conversations under their line, or no more. */
+  private openGroup(line: ListLine): void {
+    const sender = line.row.correspondent;
+    this.openSenders = line.open ? this.openSenders.filter((one: string) => one !== sender) :
+      this.openSenders.concat(sender);
+  }
+
+  /** The lines of the list. `turn` is asked for so that a change to a row draws them again. */
+  private lines(turn: number): ListLine[] {
+    return turn < 0 ? [] : linesOf(this.rows, this.openSenders);
   }
 
   /** One change to all that are chosen; `leaves` takes them out of the list. */
@@ -317,6 +357,7 @@ export struct MailboxPage {
           row.starred = true;
         }
       });
+      this.turn += 1;
     }
     const ids = new Map<string, string[]>();
     rows.forEach((row: RowState) => {
@@ -595,10 +636,12 @@ export struct MailboxPage {
   private async markRead(row: RowState, read: boolean): Promise<void> {
     const before = row.unread;
     row.unread = !read;
+    this.turn += 1;
     try {
       await apply(row.accountId, row.id, read ? 'markRead' : 'markUnread');
     } catch (error) {
       row.unread = before;
+      this.turn += 1;
       this.toast(MailError.from((error as Error).message).text);
     }
   }
@@ -632,6 +675,7 @@ export struct MailboxPage {
       read: () => {
         const shown = this.rows.find((one: RowState) => one.is(row)) ?? row;
         shown.unread = false;
+        this.turn += 1;
       },
       starred: row.starred,
       starChanged: (starred: boolean) => {
@@ -1204,31 +1248,46 @@ export struct MailboxPage {
         }
         Refresh({ refreshing: $$this.refreshing }) {
           List() {
-            ForEach(this.rows, (row: RowState) => {
-              ListItem() {
-                ThreadRowView({
-                  row: row,
-                  account: this.accountId === ALL ? this.named(row.accountId) : '',
-                  pick: () => {
-                    this.toggle(row);
-                  },
-                  star: () => {
-                    this.star(row);
+            ForEach(this.lines(this.turn), (line: ListLine) => {
+              if (line.group.length > 0) {
+                ListItem() {
+                  SenderGroupView({
+                    line: line,
+                    pick: () => {
+                      this.toggleGroup(line);
+                    }
+                  })
+                }
+                .onClick(() => {
+                  this.openGroup(line);
+                })
+              } else {
+                ListItem() {
+                  ThreadRowView({
+                    row: line.row,
+                    account: this.accountId === ALL ? this.named(line.row.accountId) : '',
+                    pick: () => {
+                      this.toggle(line.row);
+                    },
+                    star: () => {
+                      this.star(line.row);
+                    }
+                  })
+                }
+                .padding({ left: line.inside ? 20 : 0 })
+                .swipeAction({ end: () => {
+                  this.swipe(line.row);
+                } })
+                .onClick(() => {
+                  if (this.selecting) {
+                    this.toggle(line.row);
+                  } else {
+                    this.openThread(line.row);
                   }
                 })
+                .bindContextMenu(this.rowMenu(line.row), ResponseType.LongPress)
               }
-              .swipeAction({ end: () => {
-                this.swipe(row);
-              } })
-              .onClick(() => {
-                if (this.selecting) {
-                  this.toggle(row);
-                } else {
-                  this.openThread(row);
-                }
-              })
-              .bindContextMenu(this.rowMenu(row), ResponseType.LongPress)
-            }, (row: RowState) => row.key)
+            }, (line: ListLine) => line.key)
             if (this.loadingMore) {
               ListItem() {
                 LoadingProgress().width(28).height(28).color($r('app.color.accent'))

@@ -1070,7 +1070,7 @@
     },
     {
       "name": "delete_folder_detail",
-      "value": "The folder is deleted on the server. Its mail is kept."
+      "value": "Only the folder is deleted. Its mail is kept."
     },
     {
       "name": "notes",
@@ -1199,6 +1199,34 @@
     {
       "name": "clear_search",
       "value": "Clear the search"
+    },
+    {
+      "name": "delete_folder_mail_detail",
+      "value": "The folder is on this account’s server: the mail in it is deleted too."
+    },
+    {
+      "name": "delete_folder_and_mail",
+      "value": "Delete with mail"
+    },
+    {
+      "name": "group_by_sender",
+      "value": "Group mail by sender"
+    },
+    {
+      "name": "group_by_sender_detail",
+      "value": "Conversations with one person or service share one row."
+    },
+    {
+      "name": "group_count",
+      "value": "%d conversations"
+    },
+    {
+      "name": "group_open",
+      "value": "Closed"
+    },
+    {
+      "name": "group_close",
+      "value": "Open"
     }
   ]
 }

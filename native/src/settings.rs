@@ -183,6 +183,8 @@ pub struct Preferences {
     pub undo_send_seconds: u32,
     /// Asks before sending a message that speaks of a file and has none.
     pub attachment_reminder: bool,
+    /// The conversations with one sender share a row.
+    pub group_by_sender: bool,
     /// Pictures from Gravatar and from the sender's website, for senders without a logo.
     pub gravatar: bool,
     pub website_icons: bool,
@@ -199,6 +201,7 @@ pub fn preferences() -> Result<Preferences> {
         quote_replies: preferences.quote_replies,
         undo_send_seconds: preferences.undo_send_seconds,
         attachment_reminder: preferences.attachment_reminder,
+        group_by_sender: preferences.group_by_sender,
         gravatar: on(ffi::AvatarSourceId::Gravatar),
         website_icons: on(ffi::AvatarSourceId::Website),
     })
@@ -212,6 +215,7 @@ pub async fn set_preferences(preferences: Preferences) -> Result<()> {
         kept.quote_replies = preferences.quote_replies;
         kept.undo_send_seconds = preferences.undo_send_seconds;
         kept.attachment_reminder = preferences.attachment_reminder;
+        kept.group_by_sender = preferences.group_by_sender;
         engine.set_preferences(kept)?;
         let mut sources = engine.avatar_sources();
         for source in &mut sources {

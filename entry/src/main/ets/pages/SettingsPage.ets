@@ -33,6 +33,7 @@ import {
 import { longDate } from '../mail/Dates';
 import { pickFiles, saveFile } from '../mail/Files';
 import { MailError } from '../mail/MailError';
+import { GROUP_BY_SENDER } from '../mail/Senders';
 import { AccountSettings } from '../views/AccountSettings';
 import { accountName } from '../mail/Accounts';
 import { heading, SwitchRow } from '../views/SettingRows';
@@ -60,6 +61,7 @@ export struct SettingsPage {
       quoteReplies: this.chosen.quoteReplies,
       undoSendSeconds: this.chosen.undoSendSeconds,
       attachmentReminder: this.chosen.attachmentReminder,
+      groupBySender: this.chosen.groupBySender,
       gravatar: this.chosen.gravatar,
       websiteIcons: this.chosen.websiteIcons
     };
@@ -67,6 +69,7 @@ export struct SettingsPage {
     this.chosen = changed;
     try {
       await setPreferences(changed);
+      AppStorage.setOrCreate(GROUP_BY_SENDER, changed.groupBySender);
     } catch (error) {
       this.getUIContext().getPromptAction().showToast({ message: MailError.from((error as Error).message).text });
       this.chosen = preferences();
@@ -127,6 +130,7 @@ export struct SettingsPage {
           this.run(async () => {
             const done = await importSettings(file);
             this.chosen = preferences();
+            AppStorage.setOrCreate(GROUP_BY_SENDER, this.chosen.groupBySender);
             this.changed();
             this.toast(done.added.length > 0 ? $r('app.string.import_sign_in', done.added.join(', ')) :
               $r('app.string.imported'));
@@ -224,6 +228,16 @@ export struct SettingsPage {
 
           heading($r('app.string.reading'))
           Column() {
+            SwitchRow({
+              title: $r('app.string.group_by_sender'),
+              detail: $r('app.string.group_by_sender_detail'),
+              on: this.chosen.groupBySender,
+              changed: (on: boolean) => {
+                this.change((chosen: Preferences) => {
+                  chosen.groupBySender = on;
+                });
+              }
+            })
             SwitchRow({
               title: $r('app.string.always_pictures'),
               detail: $r('app.string.always_pictures_detail'),

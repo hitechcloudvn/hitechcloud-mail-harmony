@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.5.0-hitechcloud.1] - 2026-12-31
+
+**For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.
+
+- Group mail by sender: turned on in Settings › Reading, the conversations with one person or service share one row in the inbox, folders and labels, with their count and the newest two subjects. Tap it to see them under it, and its picture to choose them all. It is off until you turn it on.
+- Deleting a folder says what happens to its mail. On an IMAP or Microsoft account the server deletes the folder with the mail in it, and until now the app said the mail was kept. Labels, as Gmail has, still keep theirs.
+
 ## [0.4.0-hitechcloud.1] - 2026-12-31
 
 **For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.

@@ -16,7 +16,7 @@ pub mod types;
 
 use std::sync::{Arc, OnceLock};
 
-use hitechcloud_mail_ffi::{Engine, EngineConfig, HiTechCloudMailError, SecretStore};
+use hitechcloud_mail_ffi::{Engine, EngineConfig, HiTechCloudMailError, Mailbox, SecretStore};
 use napi_derive_ohos::napi;
 use napi_ohos::bindgen_prelude::{Uint8Array, spawn_blocking};
 use napi_ohos::{Error, Result};
@@ -166,8 +166,8 @@ pub async fn mailboxes(account_id: String) -> Result<Vec<MailboxEntry>> {
 pub async fn cached_threads(account_id: String, mailbox: String) -> Result<Vec<ThreadRow>> {
     let mailbox = mailbox_named(&mailbox)?;
     ask(move |engine| {
-        let rows = engine.cached_threads(account_id, mailbox)?;
-        Ok(rows.into_iter().map(ThreadRow::from).collect())
+        let rows = engine.cached_threads(account_id.clone(), mailbox.clone())?;
+        Ok(listed(engine, Some(&account_id), mailbox, rows))
     })
     .await
 }
@@ -177,9 +177,11 @@ pub async fn cached_threads(account_id: String, mailbox: String) -> Result<Vec<T
 pub async fn refresh_mailbox(account_id: String, mailbox: String) -> Result<ThreadPage> {
     let mailbox = mailbox_named(&mailbox)?;
     ask(move |engine| {
-        engine
-            .refresh_mailbox(account_id, mailbox)
-            .map(ThreadPage::from)
+        let page = engine.refresh_mailbox(account_id.clone(), mailbox.clone())?;
+        Ok(ThreadPage {
+            threads: listed(engine, Some(&account_id), mailbox, page.threads),
+            next_page: page.next_page,
+        })
     })
     .await
 }
@@ -189,9 +191,11 @@ pub async fn refresh_mailbox(account_id: String, mailbox: String) -> Result<Thre
 pub async fn load_more(account_id: String, mailbox: String, page: String) -> Result<ThreadPage> {
     let mailbox = mailbox_named(&mailbox)?;
     ask(move |engine| {
-        engine
-            .load_more(account_id, mailbox, page)
-            .map(ThreadPage::from)
+        let page = engine.load_more(account_id.clone(), mailbox.clone(), page)?;
+        Ok(ThreadPage {
+            threads: listed(engine, Some(&account_id), mailbox, page.threads),
+            next_page: page.next_page,
+        })
     })
     .await
 }
@@ -292,7 +296,7 @@ pub async fn catch_up(account_id: String) -> Result<()> {
 pub async fn cached_all_inboxes() -> Result<Vec<ThreadRow>> {
     ask(|engine| {
         let rows = engine.cached_all_inboxes()?;
-        Ok(rows.into_iter().map(ThreadRow::from).collect())
+        Ok(listed(engine, None, Mailbox::Inbox, rows))
     })
     .await
 }
@@ -303,7 +307,7 @@ pub async fn all_inboxes(per_account: u32) -> Result<AllInboxes> {
     ask(move |engine| {
         let page = engine.all_inboxes(per_account)?;
         Ok(AllInboxes {
-            threads: page.threads.into_iter().map(ThreadRow::from).collect(),
+            threads: listed(engine, None, Mailbox::Inbox, page.threads),
             failed_accounts: page.failed_accounts,
         })
     })

@@ -23,6 +23,7 @@ A native email app for HarmonyOS NEXT, written in ArkTS and ArkUI on the same Ru
 - Verified sender logos (BIMI), and S/MIME and OpenPGP signatures checked, with the certificate to look at.
 - Your own S/MIME certificate, to sign and encrypt what you send and read what is encrypted to you.
 - Several conversations changed at once; Trash and Spam emptied; Gatekeeper for people you don't know; filters; private notes.
+- Mail grouped by sender, if you turn it on: one row for each person or service.
 - Undo after a change; one-tap searches; unread counts; folders made, renamed and deleted; all notes in one place.
 - Aliases with their own signature, Always Bcc, account names, accounts turned off, and `mailto:` links.
 - Writing, reply, reply all and forward with files, a signature, address suggestions, templates, drafts, undo send and send later.

@@ -1,5 +1,7 @@
 //! What the app is given and gives: plain records, with names where the engine has enums.
 
+use std::collections::HashMap;
+
 use hitechcloud_mail_ffi as ffi;
 use napi_derive_ohos::napi;
 use napi_ohos::bindgen_prelude::Uint8Array;
@@ -259,6 +261,9 @@ pub struct ThreadRow {
     pub has_attachments: bool,
     /// `pass`, `fail` or `unknown`.
     pub authenticity: String,
+    /// The one address the conversation is with, in a list that groups mail by sender
+    /// (`Preferences::group_by_sender`).
+    pub correspondent: Option<String>,
 }
 
 impl From<ffi::ThreadRow> for ThreadRow {
@@ -276,8 +281,42 @@ impl From<ffi::ThreadRow> for ThreadRow {
             starred: row.starred,
             has_attachments: row.has_attachments.unwrap_or(false),
             authenticity: authenticity_name(row.authenticity),
+            correspondent: None,
         }
     }
+}
+
+/// The rows of a list, each with whom it is with when mail is grouped by sender. `account_id`
+/// is the list's, `None` where the rows name theirs. Memory only.
+pub fn listed(
+    engine: &ffi::Engine,
+    account_id: Option<&str>,
+    mailbox: ffi::Mailbox,
+    rows: Vec<ffi::ThreadRow>,
+) -> Vec<ThreadRow> {
+    if !engine.preferences().group_by_sender {
+        return rows.into_iter().map(ThreadRow::from).collect();
+    }
+    // The engine names only the senders of two rows or more. The list grows a page at a time,
+    // and the second may be on the next: with each row there twice, every sender is named.
+    let twice = rows.iter().chain(&rows).cloned().collect();
+    let account = account_id.map(String::from);
+    let groups = engine.sender_groups(account, mailbox, ffi::GroupOptions::default(), twice);
+    let mut senders = HashMap::new();
+    for group in groups {
+        for row in group.threads {
+            senders.insert((row.account_id, row.id), group.sender.clone());
+        }
+    }
+    rows.into_iter()
+        .map(|row| {
+            let correspondent = senders.remove(&(row.account_id.clone(), row.id.clone()));
+            ThreadRow {
+                correspondent,
+                ..ThreadRow::from(row)
+            }
+        })
+        .collect()
 }
 
 #[napi(object)]
@@ -556,6 +595,72 @@ mod tests {
         assert_eq!(mailbox_name(&label).as_deref(), Some("label:Work/label:a"));
         assert!(mailbox_named("nowhere").is_err());
         assert_eq!(mailbox_name(&ffi::Mailbox::Reminders), None);
+    }
+
+    fn row(id: &str, address: &str) -> ffi::ThreadRow {
+        ffi::ThreadRow {
+            id: id.into(),
+            account_id: None,
+            sender: "Ana".into(),
+            sender_address: Some(address.into()),
+            subject: "Lunch".into(),
+            snippet: String::new(),
+            timestamp_ms: 0,
+            message_count: 1,
+            unread: false,
+            starred: false,
+            labels: Vec::new(),
+            participants: String::new(),
+            loaded: false,
+            brand_domain: None,
+            authenticity: ffi::Authenticity::Unknown,
+            has_attachments: None,
+            has_invite: None,
+            draft: false,
+            senders: Vec::new(),
+            recipients: Vec::new(),
+            message_key: None,
+            latest_message_id: None,
+            copies: Vec::new(),
+            written_to: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn each_row_names_whom_it_is_with_once_mail_is_grouped() {
+        let dir = std::env::temp_dir().join(format!("hitechcloud-mail-{}", std::process::id()));
+        let place = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        let config = ffi::EngineConfig {
+            google_client_id: None,
+            google_client_secret: None,
+            microsoft_client_id: None,
+            push: false,
+            inbox_categories: false,
+        };
+        let engine = ffi::Engine::new(config, place("data"), place("cache"), None).unwrap();
+        let with = |mailbox| {
+            // A sender of one row is named too: their next may be on the next page.
+            let rows = vec![
+                row("1", "Ana@example.org"),
+                row("2", "ben@example.org"),
+                row("3", "ana@example.org"),
+            ];
+            let rows = listed(&engine, Some("a"), mailbox, rows);
+            rows.into_iter()
+                .map(|row| row.correspondent)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(with(ffi::Mailbox::Inbox), [None, None, None]);
+        let mut preferences = engine.preferences();
+        preferences.group_by_sender = true;
+        engine.set_preferences(preferences).unwrap();
+        let (ana, ben) = ("ana@example.org", "ben@example.org");
+        let named = [ana, ben, ana].map(|one| Some(one.to_string()));
+        assert_eq!(with(ffi::Mailbox::Inbox), named);
+        // Sent has no groups.
+        assert_eq!(with(ffi::Mailbox::Sent), [None, None, None]);
+        drop(engine);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
