@@ -1070,7 +1070,7 @@
     },
     {
       "name": "delete_folder_detail",
-      "value": "Thư mục bị xoá trên máy chủ. Thư bên trong vẫn được giữ lại."
+      "value": "Chỉ xoá thư mục. Thư bên trong vẫn được giữ lại."
     },
     {
       "name": "notes",
@@ -1199,6 +1199,34 @@
     {
       "name": "clear_search",
       "value": "Xoá nội dung tìm kiếm"
+    },
+    {
+      "name": "delete_folder_mail_detail",
+      "value": "Thư mục nằm trên máy chủ của tài khoản này: thư mục bị xoá cùng với thư bên trong."
+    },
+    {
+      "name": "delete_folder_and_mail",
+      "value": "Xoá cùng thư"
+    },
+    {
+      "name": "group_by_sender",
+      "value": "Gom thư theo người gửi"
+    },
+    {
+      "name": "group_by_sender_detail",
+      "value": "Các cuộc trò chuyện với cùng một người hoặc dịch vụ nằm chung một hàng."
+    },
+    {
+      "name": "group_count",
+      "value": "%d cuộc trò chuyện"
+    },
+    {
+      "name": "group_open",
+      "value": "Đang thu gọn"
+    },
+    {
+      "name": "group_close",
+      "value": "Đang mở"
     }
   ]
 }

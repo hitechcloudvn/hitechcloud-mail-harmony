@@ -119,14 +119,33 @@ pub struct Folder {
     pub id: String,
     /// Its whole path: `Parent/Child`.
     pub name: String,
+    /// The mail in it stays when it is deleted, as a label's does: a folder's goes with it.
+    pub keeps_mail: bool,
+}
+
+/// Whether deleting any of the account's folders leaves its mail: they are labels. So they are
+/// on Gmail's servers too when it is signed in to with a password; the engine names none of
+/// their Trash or Sent (`roles`), as it does of any other server's.
+fn has_labels(kind: ffi::AccountKind, email: &str, roles: &[ffi::RoleFolder]) -> bool {
+    match kind {
+        ffi::AccountKind::Gmail | ffi::AccountKind::Jmap => true,
+        ffi::AccountKind::Microsoft => false,
+        ffi::AccountKind::Imap => {
+            let email = email.to_lowercase();
+            (email.ends_with("@gmail.com") || email.ends_with("@googlemail.com"))
+                && roles.iter().all(|role| role.server_label_id.is_none())
+        }
+    }
 }
 
 /// Those the user can rename and delete: not a shared mailbox's, the server's own, or tags.
-fn own_folders(labels: Vec<ffi::Label>) -> Vec<Folder> {
+fn own_folders(labels: Vec<ffi::Label>, all_keep_mail: bool) -> Vec<Folder> {
     labels
         .into_iter()
         .filter(|label| label.shared.is_none() && !label.fixed && !label.tag)
         .map(|label| Folder {
+            // Proton Mail Bridge's stay in All Mail.
+            keeps_mail: all_keep_mail || label.proton.is_some(),
             id: label.id,
             name: label.name,
         })
@@ -136,7 +155,19 @@ fn own_folders(labels: Vec<ffi::Label>) -> Vec<Folder> {
 /// The account's folders, or labels. Network.
 #[napi]
 pub async fn folders(account_id: String) -> Result<Vec<Folder>> {
-    ask(move |engine| engine.labels(account_id).map(own_folders)).await
+    ask(move |engine| {
+        let labels = engine.labels(account_id.clone())?;
+        let account = engine.accounts().into_iter().find(|a| a.id == account_id);
+        let keep = match account {
+            Some(account) if account.kind == ffi::AccountKind::Imap => engine
+                .role_folders(account_id)
+                .is_ok_and(|roles| has_labels(account.kind, &account.email, &roles)),
+            Some(account) => has_labels(account.kind, &account.email, &[]),
+            None => false,
+        };
+        Ok(own_folders(labels, keep))
+    })
+    .await
 }
 
 /// Makes a folder; `Parent/Child` makes it inside Parent. Network.
@@ -316,13 +347,32 @@ mod tests {
             fixed,
             tag,
         };
-        let kept = own_folders(vec![
+        let bridge = ffi::Label {
+            proton: Some(ffi::ProtonPlace::Folders),
+            ..label("Folders/Home", false, false)
+        };
+        let listed = vec![
             label("Work", false, false),
             label("Ads", true, false),
             label("$todo", false, true),
-        ]);
-        assert_eq!(kept.len(), 1);
+            bridge,
+        ];
+        let kept = own_folders(listed.clone(), false);
+        assert_eq!(kept.len(), 2);
         assert_eq!(kept[0].name, "Work");
+        assert!(!kept[0].keeps_mail && kept[1].keeps_mail);
+        assert!(own_folders(listed, true).iter().all(|one| one.keeps_mail));
+    }
+
+    #[test]
+    fn deleting_a_folder_keeps_its_mail_only_where_it_is_a_label() {
+        use ffi::AccountKind::{Gmail, Imap, Jmap, Microsoft};
+        assert!(has_labels(Gmail, "ana@example.org", &[]));
+        assert!(has_labels(Jmap, "ana@example.org", &[]));
+        assert!(!has_labels(Microsoft, "ana@outlook.com", &[]));
+        assert!(!has_labels(Imap, "ana@example.org", &[]));
+        assert!(!has_labels(Imap, "ana@gmail.com.example.org", &[]));
+        assert!(has_labels(Imap, "Ana@Gmail.com", &[]));
     }
 
     #[test]

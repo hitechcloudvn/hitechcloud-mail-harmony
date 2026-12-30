@@ -109,6 +109,8 @@ export class RowState {
   readonly date: string;
   readonly count: number;
   readonly hasAttachments: boolean;
+  /** The one address it is with, where the list groups mail by sender. */
+  readonly correspondent: string;
   unread: boolean;
   starred: boolean;
   /** Among those chosen, while several are being chosen. */
@@ -126,6 +128,7 @@ export class RowState {
     this.date = shortDate(row.timestampMs);
     this.count = row.messageCount;
     this.hasAttachments = row.hasAttachments;
+    this.correspondent = row.correspondent ?? '';
     this.unread = row.unread;
     this.starred = row.starred;
   }

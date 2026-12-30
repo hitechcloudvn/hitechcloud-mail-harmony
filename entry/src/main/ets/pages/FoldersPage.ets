@@ -65,13 +65,13 @@ export struct FoldersPage {
   private askToDelete(folder: Folder): void {
     this.getUIContext().showAlertDialog({
       title: $r('app.string.delete_folder', folder.name),
-      message: $r('app.string.delete_folder_detail'),
+      message: folder.keepsMail ? $r('app.string.delete_folder_detail') : $r('app.string.delete_folder_mail_detail'),
       primaryButton: {
         value: $r('app.string.cancel'), action: () => {
         }
       },
       secondaryButton: {
-        value: $r('app.string.delete'),
+        value: folder.keepsMail ? $r('app.string.delete') : $r('app.string.delete_folder_and_mail'),
         fontColor: $r('app.color.bad'),
         action: () => {
           this.run(() => deleteFolder(this.accountId, folder.id));

@@ -28,6 +28,8 @@ export interface Alias {
 export interface Folder {
   id: string;
   name: string;
+  /** The mail in it stays when it is deleted, as a label's does: a folder's goes with it. */
+  keepsMail: boolean;
 }
 
 /** A note, with the conversation it is on. */
@@ -96,6 +98,8 @@ export interface ThreadRow {
   hasAttachments: boolean;
   /** 'pass', 'fail' or 'unknown'. */
   authenticity: string;
+  /** The one address the conversation is with, in a list that groups mail by sender. */
+  correspondent?: string;
 }
 
 export interface ThreadPage {
@@ -272,6 +276,8 @@ export interface Preferences {
   undoSendSeconds: number;
   /** Asks before sending a message that speaks of a file and has none. */
   attachmentReminder: boolean;
+  /** The conversations with one sender share a row. */
+  groupBySender: boolean;
   gravatar: boolean;
   websiteIcons: boolean;
 }
