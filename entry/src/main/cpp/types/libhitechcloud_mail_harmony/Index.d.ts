@@ -107,6 +107,8 @@ export interface Message {
 export interface MailThread {
   id: string;
   messages: Message[];
+  /** The sign-in code its latest message gives. */
+  code?: string;
 }
 
 export interface VerifiedMark {
@@ -219,6 +221,8 @@ export interface Preferences {
   loadImages: boolean;
   quoteReplies: boolean;
   undoSendSeconds: number;
+  /** Asks before sending a message that speaks of a file and has none. */
+  attachmentReminder: boolean;
   gravatar: boolean;
   websiteIcons: boolean;
 }
@@ -235,8 +239,8 @@ export const cachedThreads: (accountId: string, mailbox: string) => Promise<Thre
 export const refreshMailbox: (accountId: string, mailbox: string) => Promise<ThreadPage>;
 export const loadMore: (accountId: string, mailbox: string, page: string) => Promise<ThreadPage>;
 export const search: (accountId: string, query: string, page?: string) => Promise<ThreadPage>;
-export const cachedThread: (accountId: string, threadId: string) => Promise<MailThread | null>;
-export const readThread: (accountId: string, threadId: string) => Promise<MailThread>;
+export const cachedThread: (accountId: string, threadId: string, subject: string) => Promise<MailThread | null>;
+export const readThread: (accountId: string, threadId: string, subject: string) => Promise<MailThread>;
 export const apply: (accountId: string, threadId: string, action: string) => Promise<boolean>;
 export const senderPicture: (address: string, authenticity: string, pixels: number) => Promise<SenderPicture | null>;
 export const downloadAttachment: (accountId: string, messageId: string, attachmentId: string) => Promise<Uint8Array>;
@@ -283,3 +287,73 @@ export const signatureText: (accountId: string) => Promise<string>;
 export const setSignatureText: (accountId: string, text: string) => Promise<void>;
 export const preferences: () => Preferences;
 export const setPreferences: (preferences: Preferences) => Promise<void>;
+
+export interface Filter {
+  /** Empty for a new one. */
+  id: string;
+  query: string;
+  archive: boolean;
+  markRead: boolean;
+  star: boolean;
+  trash: boolean;
+  /** The label to add or folder to move to: 'label:<id>'. */
+  folder?: string;
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  subject: string;
+  text: string;
+}
+
+/** What importing a settings file does. */
+export interface BackupReview {
+  accounts: string[];
+  /** Accounts it adds, to sign in to again. */
+  added: string[];
+  filters: number;
+  trashFilters: number;
+  templates: number;
+}
+
+/** The ids of the threads it could not be made for. */
+export const applyMany: (accountId: string, threadIds: string[], action: string) => Promise<string[]>;
+/** mailbox: 'trash' or 'spam'. */
+export const emptyBin: (accountId: string, mailbox: string) => Promise<number>;
+
+export const gatekeeperOn: (accountId: string) => Promise<boolean>;
+export const setGatekeeper: (accountId: string, on: boolean) => Promise<void>;
+/** Who waits, of one account or all; `look` asks the servers first. */
+export const gatekeeperWaiting: (accountId: string | undefined, look: boolean) => Promise<ThreadRow[]>;
+export const answerSender: (accountId: string, address: string, letIn: boolean) => Promise<void>;
+export const undoSenderAnswer: (accountId: string, address: string) => Promise<void>;
+
+export const filters: (accountId: string) => Promise<Filter[]>;
+export const saveFilter: (accountId: string, filter: Filter) => Promise<Filter>;
+/** How many conversations already there it changed. */
+export const applyFilter: (accountId: string, filterId: string) => Promise<number>;
+export const deleteFilter: (accountId: string, filterId: string) => Promise<void>;
+export const filterSearch: (from: string, to: string, subject: string, words: string, attachment: boolean) => string;
+
+export const note: (accountId: string, threadId: string) => Promise<string>;
+export const setNote: (accountId: string, threadId: string, text: string, subject: string) => Promise<string>;
+
+export const templates: () => Template[];
+export const templateExists: (name: string) => boolean;
+export const saveTemplate: (name: string, untitled: string, subject: string, text: string) => Promise<void>;
+export const deleteTemplate: (id: string) => Promise<void>;
+
+export const parseTime: (text: string, monthFirst: boolean) => number | null;
+export const timeExamples: (english: boolean) => string;
+export const mentionsAttachment: (written: string, language: string) => boolean;
+
+export const settingsFileName: () => string;
+export const exportSettings: () => Promise<Uint8Array>;
+export const reviewSettings: (file: Uint8Array) => Promise<BackupReview>;
+export const importSettings: (file: Uint8Array) => Promise<BackupReview>;
+export const updatePassword: (accountId: string, password: string) => Promise<Account>;
+
+export const reschedule: (accountId: string, draftId: string, atMs: number) => Promise<void>;
+/** 'sent', 'unsure' or 'gone'. */
+export const sendScheduledNow: (accountId: string, draftId: string) => Promise<string>;

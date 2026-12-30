@@ -1,6 +1,6 @@
 {
   "name": "libhitechcloud_mail_harmony.so",
   "types": "./Index.d.ts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The mail engine (native/)"
 }

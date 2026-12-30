@@ -318,7 +318,7 @@
     },
     {
       "name": "error_signed_out",
-      "value": "Máy chủ từ chối đăng nhập của tài khoản này. Hãy gỡ rồi thêm lại tài khoản."
+      "value": "Máy chủ từ chối đăng nhập của tài khoản này. Hãy đăng nhập lại trong Cài đặt, mục tài khoản này."
     },
     {
       "name": "error_app_password",
@@ -667,6 +667,334 @@
     {
       "name": "or_password",
       "value": "hoặc bằng mật khẩu"
+    },
+    {
+      "name": "select",
+      "value": "Chọn"
+    },
+    {
+      "name": "select_all",
+      "value": "Chọn tất cả"
+    },
+    {
+      "name": "some_not_changed",
+      "value": "Không thay đổi được %d cuộc trò chuyện."
+    },
+    {
+      "name": "empty_trash",
+      "value": "Dọn sạch thùng rác"
+    },
+    {
+      "name": "empty_spam",
+      "value": "Dọn sạch thư rác"
+    },
+    {
+      "name": "empty_detail",
+      "value": "Mọi thư trong đó bị xoá vĩnh viễn, cả trên máy chủ. Không thể hoàn tác."
+    },
+    {
+      "name": "delete_for_good",
+      "value": "Xoá vĩnh viễn"
+    },
+    {
+      "name": "delete",
+      "value": "Xoá"
+    },
+    {
+      "name": "gatekeeper",
+      "value": "Người gác cổng"
+    },
+    {
+      "name": "gatekeeper_waiting",
+      "value": "Người gửi mới đang chờ: %d"
+    },
+    {
+      "name": "gatekeeper_look",
+      "value": "Xem"
+    },
+    {
+      "name": "gatekeeper_detail",
+      "value": "Thư đầu tiên của người lạ chờ ở đây thay vì vào hộp thư đến."
+    },
+    {
+      "name": "gatekeeper_switch_detail",
+      "value": "Giữ thư của người lạ lại cho đến khi bạn cho vào. Chỉ trên thiết bị này."
+    },
+    {
+      "name": "gatekeeper_more",
+      "value": "%d cuộc trò chuyện"
+    },
+    {
+      "name": "nobody_waits",
+      "value": "Không có ai đang chờ"
+    },
+    {
+      "name": "let_in",
+      "value": "Cho vào"
+    },
+    {
+      "name": "sender_let_in",
+      "value": "Đã cho %s vào"
+    },
+    {
+      "name": "sender_blocked",
+      "value": "Đã chặn %s"
+    },
+    {
+      "name": "new_mail",
+      "value": "Thư mới đến"
+    },
+    {
+      "name": "filters",
+      "value": "Bộ lọc"
+    },
+    {
+      "name": "filters_detail",
+      "value": "Những việc ứng dụng tự làm với thư mới. Chạm vào bộ lọc để sửa."
+    },
+    {
+      "name": "new_filter",
+      "value": "Bộ lọc mới"
+    },
+    {
+      "name": "delete_filter",
+      "value": "Xoá bộ lọc này?"
+    },
+    {
+      "name": "filter_like_this",
+      "value": "Lọc thư như thế này"
+    },
+    {
+      "name": "filter_when",
+      "value": "Khi thư khớp tất cả các mục này"
+    },
+    {
+      "name": "filter_then",
+      "value": "Thì làm việc này"
+    },
+    {
+      "name": "filter_from",
+      "value": "Người gửi"
+    },
+    {
+      "name": "filter_to",
+      "value": "Người nhận"
+    },
+    {
+      "name": "filter_subject",
+      "value": "Tiêu đề có"
+    },
+    {
+      "name": "filter_words",
+      "value": "Có từ ngữ"
+    },
+    {
+      "name": "filter_attachment",
+      "value": "Có tệp đính kèm"
+    },
+    {
+      "name": "filter_commas",
+      "value": "Ngăn cách nhiều mục bằng dấu phẩy: khớp một mục là đủ."
+    },
+    {
+      "name": "filter_archive",
+      "value": "Không vào hộp thư đến"
+    },
+    {
+      "name": "folder",
+      "value": "Thư mục hoặc nhãn"
+    },
+    {
+      "name": "no_folder",
+      "value": "Không có"
+    },
+    {
+      "name": "filter_apply",
+      "value": "Áp dụng cho cả thư đã có"
+    },
+    {
+      "name": "filter_apply_detail",
+      "value": "Thay đổi ngay các thư khớp, cả trên máy chủ."
+    },
+    {
+      "name": "filter_applied",
+      "value": "Số cuộc trò chuyện đã thay đổi: %d"
+    },
+    {
+      "name": "filter_no_search",
+      "value": "Hãy cho biết bộ lọc dành cho thư nào."
+    },
+    {
+      "name": "filter_gmail_only",
+      "value": "Có từ khoá tìm kiếm chỉ Gmail hiểu."
+    },
+    {
+      "name": "filter_everything",
+      "value": "Bộ lọc này khớp với mọi thư. Hãy thu hẹp lại."
+    },
+    {
+      "name": "filter_no_action",
+      "value": "Hãy chọn việc bộ lọc sẽ làm."
+    },
+    {
+      "name": "filter_too_many",
+      "value": "Tài khoản này không thêm được bộ lọc nữa."
+    },
+    {
+      "name": "templates",
+      "value": "Mẫu thư"
+    },
+    {
+      "name": "no_templates",
+      "value": "Chưa có mẫu nào. Hãy viết thư rồi lưu làm mẫu tại đây."
+    },
+    {
+      "name": "save_as_template",
+      "value": "Lưu thư này làm mẫu"
+    },
+    {
+      "name": "template_name",
+      "value": "Tên"
+    },
+    {
+      "name": "template_replace",
+      "value": "Thay mẫu “%s”?"
+    },
+    {
+      "name": "template_delete",
+      "value": "Xoá mẫu “%s”?"
+    },
+    {
+      "name": "replace",
+      "value": "Thay"
+    },
+    {
+      "name": "untitled",
+      "value": "Chưa đặt tên"
+    },
+    {
+      "name": "template_empty",
+      "value": "Không có gì để lưu làm mẫu."
+    },
+    {
+      "name": "template_full",
+      "value": "Không còn chỗ cho mẫu này."
+    },
+    {
+      "name": "send_now",
+      "value": "Gửi ngay"
+    },
+    {
+      "name": "change_time",
+      "value": "Đổi thời gian"
+    },
+    {
+      "name": "note",
+      "value": "Ghi chú riêng"
+    },
+    {
+      "name": "note_detail",
+      "value": "Chỉ có trên thiết bị này, không bao giờ được gửi đi, nhưng có trong tệp cài đặt bạn xuất ra."
+    },
+    {
+      "name": "note_hint",
+      "value": "Viết ghi chú"
+    },
+    {
+      "name": "add_note",
+      "value": "Thêm ghi chú riêng"
+    },
+    {
+      "name": "edit_note",
+      "value": "Sửa ghi chú riêng"
+    },
+    {
+      "name": "delete_note",
+      "value": "Xoá ghi chú"
+    },
+    {
+      "name": "sign_in_code",
+      "value": "Mã đăng nhập"
+    },
+    {
+      "name": "copy_code",
+      "value": "Sao chép mã"
+    },
+    {
+      "name": "code_copied",
+      "value": "Đã sao chép mã"
+    },
+    {
+      "name": "attachment_reminder",
+      "value": "Nhắc khi quên tệp đính kèm"
+    },
+    {
+      "name": "attachment_reminder_detail",
+      "value": "Hỏi lại trước khi gửi thư nhắc đến tệp nhưng không đính kèm tệp nào."
+    },
+    {
+      "name": "no_file_title",
+      "value": "Gửi mà không có tệp?"
+    },
+    {
+      "name": "no_file_detail",
+      "value": "Thư của bạn nhắc đến tệp đính kèm, nhưng chưa có tệp nào."
+    },
+    {
+      "name": "send_anyway",
+      "value": "Vẫn gửi"
+    },
+    {
+      "name": "settings_file",
+      "value": "Tệp cài đặt"
+    },
+    {
+      "name": "export_settings",
+      "value": "Xuất cài đặt"
+    },
+    {
+      "name": "export_settings_detail",
+      "value": "Tài khoản, chữ ký, bộ lọc, mẫu thư và ghi chú; ai có tệp cũng đọc được. Không có mật khẩu và thư."
+    },
+    {
+      "name": "import_settings",
+      "value": "Nhập cài đặt"
+    },
+    {
+      "name": "import_settings_detail",
+      "value": "Từ ứng dụng này hoặc HiTechCloud Mail trên thiết bị khác."
+    },
+    {
+      "name": "import_review",
+      "value": "Tài khoản bị thay cài đặt: %1$d\nTài khoản được thêm, cần đăng nhập lại: %2$d\nBộ lọc được thêm: %3$d (chuyển thư vào thùng rác: %4$d)\nMẫu thư được thêm: %5$d\nCài đặt của ứng dụng cũng bị thay."
+    },
+    {
+      "name": "import_sign_in",
+      "value": "Đã nhập. Hãy đăng nhập lại trong Cài đặt: %s"
+    },
+    {
+      "name": "imported",
+      "value": "Đã nhập cài đặt"
+    },
+    {
+      "name": "not_settings",
+      "value": "Tệp quá lớn, không phải tệp cài đặt."
+    },
+    {
+      "name": "sign_in_again",
+      "value": "Đăng nhập lại"
+    },
+    {
+      "name": "sign_in_again_detail",
+      "value": "Khi bạn đã đổi mật khẩu hoặc máy chủ không còn chấp nhận tài khoản này."
+    },
+    {
+      "name": "signed_in",
+      "value": "Đã đăng nhập"
+    },
+    {
+      "name": "selected",
+      "value": "Đã chọn"
     }
   ]
 }

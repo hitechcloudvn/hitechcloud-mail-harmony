@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import {
+  Account,
   addImapAccount,
   beginSignIn,
   cancelSignIn,
@@ -18,6 +19,8 @@ export const SIGN_IN_CALLBACK = 'signInCallback';
 @Component
 export struct AddAccountPage {
   welcome: boolean = false;
+  /** Set to sign in again to this account, on its provider's page. */
+  again: Account | undefined = undefined;
   added: () => void = () => {
   };
   @State private email: string = '';
@@ -53,7 +56,7 @@ export struct AddAccountPage {
     this.notice = '';
     this.provider = provider;
     try {
-      const request = await beginSignIn(provider);
+      const request = await beginSignIn(provider, this.again?.id);
       this.signingIn = request;
       await (this.getUIContext().getHostContext() as common.UIAbilityContext).openLink(request.url);
     } catch (error) {
@@ -168,6 +171,58 @@ export struct AddAccountPage {
     .width('100%')
   }
 
+  @Builder
+  private withPassword() {
+    Text($r('app.string.or_password')).fontSize(13).fontColor($r('app.color.text_secondary'))
+    TextInput({ text: $$this.email, placeholder: $r('app.string.email') })
+      .type(InputType.Email)
+      .enabled(!this.busy)
+    TextInput({ text: $$this.password, placeholder: $r('app.string.password') })
+      .type(InputType.Password)
+      .enabled(!this.busy)
+    Text($r('app.string.app_password_hint')).fontSize(13).fontColor($r('app.color.text_secondary')).width('100%')
+    if (this.manual) {
+      TextInput({ text: $$this.username, placeholder: $r('app.string.username') })
+      this.server($r('app.string.incoming'), this.imapHost, (text: string) => {
+        this.imapHost = text;
+      }, this.imapPort, (text: string) => {
+        this.imapPort = text;
+      }, this.imapTls, (on: boolean) => {
+        this.imapTls = on;
+      })
+      this.server($r('app.string.outgoing'), this.smtpHost, (text: string) => {
+        this.smtpHost = text;
+      }, this.smtpPort, (text: string) => {
+        this.smtpPort = text;
+      }, this.smtpTls, (on: boolean) => {
+        this.smtpTls = on;
+      })
+    }
+    if (this.notice !== '') {
+      Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%')
+    }
+    Button({ type: ButtonType.Capsule }) {
+      if (this.busy) {
+        LoadingProgress().width(24).height(24).color(Color.White)
+      } else {
+        Text($r('app.string.sign_in')).fontColor(Color.White).fontSize(16)
+      }
+    }
+    .width('100%')
+    .height(46)
+    .backgroundColor($r('app.color.accent'))
+    .enabled(!this.busy && this.email.includes('@') && this.password.length > 0)
+    .onClick(() => {
+      this.add();
+    })
+    Button(this.manual ? $r('app.string.find_servers') : $r('app.string.type_servers'),
+      { buttonStyle: ButtonStyleMode.TEXTUAL })
+      .enabled(!this.busy)
+      .onClick(() => {
+        this.manual = !this.manual;
+      })
+  }
+
   build() {
     Scroll() {
       Column({ space: 14 }) {
@@ -177,66 +232,29 @@ export struct AddAccountPage {
           Text($r('app.string.welcome')).fontSize(15).fontColor($r('app.color.text_secondary'))
             .textAlign(TextAlign.Center)
         }
-        Button($r('app.string.sign_in_google'), { buttonStyle: ButtonStyleMode.NORMAL })
-          .width('100%')
-          .enabled(!this.busy)
-          .onClick(() => {
-            this.signIn('google');
-          })
-        Button($r('app.string.sign_in_microsoft'), { buttonStyle: ButtonStyleMode.NORMAL })
-          .width('100%')
-          .enabled(!this.busy)
-          .onClick(() => {
-            this.signIn('microsoft');
-          })
-        Text($r('app.string.or_password')).fontSize(13).fontColor($r('app.color.text_secondary'))
-        TextInput({ text: $$this.email, placeholder: $r('app.string.email') })
-          .type(InputType.Email)
-          .enabled(!this.busy)
-        TextInput({ text: $$this.password, placeholder: $r('app.string.password') })
-          .type(InputType.Password)
-          .enabled(!this.busy)
-        Text($r('app.string.app_password_hint')).fontSize(13).fontColor($r('app.color.text_secondary')).width('100%')
-        if (this.manual) {
-          TextInput({ text: $$this.username, placeholder: $r('app.string.username') })
-          this.server($r('app.string.incoming'), this.imapHost, (text: string) => {
-            this.imapHost = text;
-          }, this.imapPort, (text: string) => {
-            this.imapPort = text;
-          }, this.imapTls, (on: boolean) => {
-            this.imapTls = on;
-          })
-          this.server($r('app.string.outgoing'), this.smtpHost, (text: string) => {
-            this.smtpHost = text;
-          }, this.smtpPort, (text: string) => {
-            this.smtpPort = text;
-          }, this.smtpTls, (on: boolean) => {
-            this.smtpTls = on;
-          })
+        if (this.again === undefined || this.again.provider === 'google') {
+          Button($r('app.string.sign_in_google'), { buttonStyle: ButtonStyleMode.NORMAL })
+            .width('100%')
+            .enabled(!this.busy)
+            .onClick(() => {
+              this.signIn('google');
+            })
         }
-        if (this.notice !== '') {
+        if (this.again === undefined || this.again.provider === 'microsoft') {
+          Button($r('app.string.sign_in_microsoft'), { buttonStyle: ButtonStyleMode.NORMAL })
+            .width('100%')
+            .enabled(!this.busy)
+            .onClick(() => {
+              this.signIn('microsoft');
+            })
+        }
+        if (this.again === undefined) {
+          this.withPassword()
+        } else if (this.notice !== '') {
           Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%')
+        } else if (this.busy) {
+          LoadingProgress().width(36).color($r('app.color.accent'))
         }
-        Button({ type: ButtonType.Capsule }) {
-          if (this.busy) {
-            LoadingProgress().width(24).height(24).color(Color.White)
-          } else {
-            Text($r('app.string.sign_in')).fontColor(Color.White).fontSize(16)
-          }
-        }
-        .width('100%')
-        .height(46)
-        .backgroundColor($r('app.color.accent'))
-        .enabled(!this.busy && this.email.includes('@') && this.password.length > 0)
-        .onClick(() => {
-          this.add();
-        })
-        Button(this.manual ? $r('app.string.find_servers') : $r('app.string.type_servers'),
-          { buttonStyle: ButtonStyleMode.TEXTUAL })
-          .enabled(!this.busy)
-          .onClick(() => {
-            this.manual = !this.manual;
-          })
       }
       .constraintSize({ maxWidth: 480 })
       .padding(24)

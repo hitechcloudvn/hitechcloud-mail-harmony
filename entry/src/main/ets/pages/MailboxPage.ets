@@ -2,10 +2,13 @@ import {
   Account,
   allInboxes,
   apply,
+  applyMany,
   cachedAllInboxes,
   cachedThreads,
   catchUp,
   doDue,
+  emptyBin,
+  gatekeeperWaiting,
   loadMore,
   MailboxEntry,
   mailboxes,
@@ -22,6 +25,7 @@ import { Compose } from '../mail/Compose';
 import { snoozeChoices } from '../mail/Snoozes';
 import { TimeChoice, TimeSheet } from '../views/TimeSheet';
 import { RowState, ThreadRowView } from '../views/ThreadRowView';
+import { GatekeeperParams } from './GatekeeperPage';
 import { ThreadParams } from './ThreadPage';
 
 const INBOX: MailboxEntry = { mailbox: 'inbox' };
@@ -46,6 +50,12 @@ export struct MailboxPage {
   @State private query: string = '';
   /** The thread a time is being chosen for. */
   @State private snoozing: boolean = false;
+  /** Several threads are being chosen, and how many are. */
+  @State private selecting: boolean = false;
+  @State private chosen: number = 0;
+  /** How many people Gatekeeper holds back from this inbox. */
+  @State private waiting: number = 0;
+  @State private emptying: boolean = false;
   private toSnooze: RowState | undefined = undefined;
   private nextPage: string | undefined = undefined;
   /** How many of each account's threads ALL lists. */
@@ -84,7 +94,10 @@ export struct MailboxPage {
     this.nextPage = undefined;
     this.perAccount = PAGE;
     this.notice = '';
+    this.waiting = 0;
+    this.stopChoosing();
     this.listMailboxes();
+    this.countWaiting();
     try {
       const kept = accountId === ALL ? await cachedAllInboxes() : await cachedThreads(accountId, entry.mailbox);
       if (showing === this.showing) {
@@ -111,6 +124,147 @@ export struct MailboxPage {
     } catch (_) {
       // The menu then offers the inbox alone.
     }
+  }
+
+  /** Who waits in Gatekeeper, as the last look at the inbox left it. */
+  private async countWaiting(): Promise<void> {
+    const showing = this.showing;
+    if (this.entry.mailbox !== 'inbox' || this.query.length > 0) {
+      this.waiting = 0;
+      return;
+    }
+    try {
+      const rows = await gatekeeperWaiting(this.accountId === ALL ? undefined : this.accountId, false);
+      if (showing === this.showing) {
+        this.waiting = new Set(rows.map((row: ThreadRow) =>
+        `${row.accountId ?? ''} ${(row.senderAddress ?? '').toLowerCase()}`)).size;
+      }
+    } catch (_) {
+      // Counted again with the next refresh.
+    }
+  }
+
+  /** Rows read again, those chosen still chosen. */
+  private fresh(threads: ThreadRow[], accountId: string): RowState[] {
+    const chosen = new Set(this.rows.filter((row: RowState) => row.chosen)
+      .map((row: RowState) => `${row.accountId} ${row.id}`));
+    const rows = threads.map((thread: ThreadRow) => new RowState(thread, accountId));
+    rows.forEach((row: RowState) => {
+      row.chosen = chosen.has(`${row.accountId} ${row.id}`);
+    });
+    this.chosen = rows.filter((row: RowState) => row.chosen).length;
+    return rows;
+  }
+
+  private stopChoosing(): void {
+    this.selecting = false;
+    this.chosen = 0;
+    this.rows.forEach((row: RowState) => {
+      row.chosen = false;
+    });
+  }
+
+  private choose(row: RowState, on: boolean): void {
+    if (row.chosen !== on) {
+      row.chosen = on;
+      this.chosen += on ? 1 : -1;
+    }
+  }
+
+  private startChoosing(row: RowState): void {
+    this.selecting = true;
+    this.choose(row, true);
+  }
+
+  /** One change to all that are chosen; `leaves` takes them out of the list. */
+  private async actOnChosen(action: string, leaves: boolean): Promise<void> {
+    const rows = this.rows.filter((row: RowState) => row.chosen);
+    this.stopChoosing();
+    if (rows.length === 0) {
+      return;
+    }
+    const showing = this.showing;
+    if (leaves) {
+      this.rows = this.rows.filter((row: RowState) => !rows.includes(row));
+    } else {
+      rows.forEach((row: RowState) => {
+        if (action === 'markRead' || action === 'markUnread') {
+          row.unread = action === 'markUnread';
+        } else if (action === 'star') {
+          row.starred = true;
+        }
+      });
+    }
+    const ids = new Map<string, string[]>();
+    rows.forEach((row: RowState) => {
+      ids.set(row.accountId, (ids.get(row.accountId) ?? []).concat(row.id));
+    });
+    let failure: ResourceStr = '';
+    let failed = 0;
+    await Promise.all(Array.from(ids.keys()).map(async (id: string) => {
+      const threads = ids.get(id) ?? [];
+      try {
+        failed += (await applyMany(id, threads, action)).length;
+      } catch (error) {
+        failed += threads.length;
+        failure = MailError.from((error as Error).message).text;
+      }
+    }));
+    if (failed > 0) {
+      this.toast(failure !== '' ? failure : $r('app.string.some_not_changed', failed));
+      // As the server has them.
+      if (showing === this.showing) {
+        this.refresh();
+      }
+    }
+  }
+
+  private askToEmpty(): void {
+    const accountId = this.accountId;
+    const mailbox = this.entry.mailbox;
+    this.getUIContext().showAlertDialog({
+      title: mailbox === 'trash' ? $r('app.string.empty_trash') : $r('app.string.empty_spam'),
+      message: $r('app.string.empty_detail'),
+      primaryButton: {
+        value: $r('app.string.cancel'), action: () => {
+        }
+      },
+      secondaryButton: {
+        value: $r('app.string.delete_for_good'),
+        fontColor: $r('app.color.bad'),
+        action: () => {
+          this.empty(accountId, mailbox);
+        }
+      }
+    });
+  }
+
+  private async empty(accountId: string, mailbox: string): Promise<void> {
+    this.emptying = true;
+    this.stopChoosing();
+    try {
+      await emptyBin(accountId, mailbox);
+    } catch (error) {
+      this.toast(MailError.from((error as Error).message).text);
+    } finally {
+      this.emptying = false;
+    }
+    if (this.accountId === accountId && this.entry.mailbox === mailbox) {
+      this.show(accountId, this.entry);
+    }
+  }
+
+  private openGatekeeper(): void {
+    const params: GatekeeperParams = {
+      accountId: this.accountId === ALL ? undefined : this.accountId,
+      closed: () => {
+        if (this.entry.mailbox === 'inbox' && this.query.length === 0) {
+          this.countWaiting();
+          this.refresh();
+        }
+      }
+    };
+    this.pages.pushPathByName('gatekeeper', params);
   }
 
   /** The accounts the list is of. */
@@ -183,9 +337,10 @@ export struct MailboxPage {
       }
       const page = await this.readPage(this.query);
       if (showing === this.showing) {
-        this.rows = page.threads.map((row) => new RowState(row, accountId));
+        this.rows = this.fresh(page.threads, accountId);
         this.nextPage = page.nextPage;
         this.listMailboxes();
+        this.countWaiting();
       }
     } catch (error) {
       if (showing === this.showing) {
@@ -217,7 +372,8 @@ export struct MailboxPage {
           await loadMore(accountId, this.entry.mailbox, page);
       }
       if (showing === this.showing) {
-        const read = next.threads.map((row) => new RowState(row, accountId));
+        const read = accountId === ALL ? this.fresh(next.threads, accountId) :
+          next.threads.map((row) => new RowState(row, accountId));
         const shown = new Set(this.rows.map((row: RowState) => `${row.accountId} ${row.id}`));
         const added = read.filter((row: RowState) => !shown.has(`${row.accountId} ${row.id}`));
         // ALL is read whole again, each account further back: in its order.
@@ -244,6 +400,8 @@ export struct MailboxPage {
     }
     this.showing += 1;
     this.query = query;
+    this.waiting = 0;
+    this.stopChoosing();
     this.rows = [];
     this.nextPage = undefined;
     this.refresh();
@@ -255,6 +413,7 @@ export struct MailboxPage {
     const at = this.rows.findIndex((one: RowState) => one.is(row));
     const showing = this.showing;
     if (at >= 0) {
+      this.choose(this.rows[at], false);
       this.rows.splice(at, 1);
     }
     try {
@@ -367,6 +526,9 @@ export struct MailboxPage {
   @Builder
   private rowMenu(row: RowState) {
     Menu() {
+      MenuItem({ content: $r('app.string.select') }).onClick(() => {
+        this.startChoosing(row);
+      })
       MenuItem({ content: row.starred ? $r('app.string.unstar') : $r('app.string.star') }).onClick(() => {
         this.star(row);
       })
@@ -393,6 +555,92 @@ export struct MailboxPage {
       } else {
         MenuItem({ content: $r('app.string.report_spam') }).onClick(() => {
           this.act(row, 'spam');
+        })
+      }
+    }
+  }
+
+  @Builder
+  private chosenButton(icon: Resource, words: Resource, act: () => void) {
+    Button({ type: ButtonType.Circle }) {
+      Image(icon).width(22).height(22).fillColor($r('app.color.text_primary'))
+    }
+    .width(44)
+    .height(44)
+    .backgroundColor(Color.Transparent)
+    .enabled(this.chosen > 0)
+    .accessibilityText(words)
+    .onClick(act)
+  }
+
+  /** What can be done to those chosen, in place of the search field. */
+  @Builder
+  private chosenBar() {
+    Row({ space: 4 }) {
+      Button({ type: ButtonType.Circle }) {
+        Image($r('app.media.close')).width(22).height(22).fillColor($r('app.color.text_primary'))
+      }
+      .width(44)
+      .height(44)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText($r('app.string.cancel'))
+      .onClick(() => {
+        this.stopChoosing();
+      })
+      Text(`${this.chosen}`).fontSize(16).fontWeight(FontWeight.Medium).fontColor($r('app.color.text_primary'))
+        .layoutWeight(1)
+      if (this.entry.mailbox === 'inbox' && this.query.length === 0) {
+        this.chosenButton($r('app.media.archive'), $r('app.string.done'), () => {
+          this.actOnChosen('done', true);
+        })
+      }
+      if (this.entry.mailbox !== 'trash') {
+        this.chosenButton($r('app.media.trash_can'), $r('app.string.move_to_trash'), () => {
+          this.actOnChosen('trash', true);
+        })
+      }
+      Button({ type: ButtonType.Circle }) {
+        Image($r('app.media.more')).width(22).height(22).fillColor($r('app.color.text_primary'))
+      }
+      .width(44)
+      .height(44)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText($r('app.string.more'))
+      .bindMenu(this.chosenMenu)
+    }
+    .width('100%')
+    .height(48)
+    .padding({ left: 8, right: 8 })
+  }
+
+  @Builder
+  private chosenMenu() {
+    Menu() {
+      MenuItem({ content: $r('app.string.select_all') }).onClick(() => {
+        this.rows.forEach((row: RowState) => {
+          this.choose(row, true);
+        });
+      })
+      MenuItem({ content: $r('app.string.mark_read') }).enabled(this.chosen > 0).onClick(() => {
+        this.actOnChosen('markRead', false);
+      })
+      MenuItem({ content: $r('app.string.mark_unread') }).enabled(this.chosen > 0).onClick(() => {
+        this.actOnChosen('markUnread', false);
+      })
+      MenuItem({ content: $r('app.string.star') }).enabled(this.chosen > 0).onClick(() => {
+        this.actOnChosen('star', false);
+      })
+      if (this.entry.mailbox === 'spam') {
+        MenuItem({ content: $r('app.string.not_spam') }).enabled(this.chosen > 0).onClick(() => {
+          this.actOnChosen('notSpam', true);
+        })
+      } else if (this.entry.mailbox === 'trash') {
+        MenuItem({ content: $r('app.string.untrash') }).enabled(this.chosen > 0).onClick(() => {
+          this.actOnChosen('untrash', true);
+        })
+      } else {
+        MenuItem({ content: $r('app.string.report_spam') }).enabled(this.chosen > 0).onClick(() => {
+          this.actOnChosen('spam', true);
         })
       }
     }
@@ -541,30 +789,68 @@ export struct MailboxPage {
           .layoutWeight(1)
         }
         .padding({ left: 8, right: 16, top: 8, bottom: 4 })
-        Search({ value: this.query, placeholder: $r('app.string.search') })
-          .margin({ left: 16, right: 16, bottom: 4 })
-          .onSubmit((text: string) => {
-            this.find(text);
-          })
-          .onChange((text: string) => {
-            if (text.length === 0) {
-              this.find('');
-            }
-          })
+        if (this.selecting) {
+          this.chosenBar()
+        } else {
+          Search({ value: this.query, placeholder: $r('app.string.search') })
+            .margin({ left: 16, right: 16, bottom: 4 })
+            .onSubmit((text: string) => {
+              this.find(text);
+            })
+            .onChange((text: string) => {
+              if (text.length === 0) {
+                this.find('');
+              }
+            })
+        }
         if (this.notice !== '') {
           Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%').padding({ left: 16, right: 16, top: 8 })
+        }
+        if (this.waiting > 0 && !this.selecting) {
+          Row({ space: 8 }) {
+            Text($r('app.string.gatekeeper_waiting', this.waiting))
+              .fontSize(15)
+              .fontColor($r('app.color.text_primary'))
+              .layoutWeight(1)
+            Text($r('app.string.gatekeeper_look')).fontSize(15).fontColor($r('app.color.accent'))
+          }
+          .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+          .margin({ left: 16, right: 16, top: 6, bottom: 6 })
+          .borderRadius(14)
+          .backgroundColor($r('app.color.surface'))
+          .onClick(() => {
+            this.openGatekeeper();
+          })
+        }
+        if ((this.entry.mailbox === 'trash' || this.entry.mailbox === 'spam') && this.accountId !== ALL &&
+          this.query.length === 0 && this.rows.length > 0 && !this.selecting) {
+          Button(this.entry.mailbox === 'trash' ? $r('app.string.empty_trash') : $r('app.string.empty_spam'),
+            { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
+            .fontColor($r('app.color.bad'))
+            .enabled(!this.emptying)
+            .onClick(() => {
+              this.askToEmpty();
+            })
         }
         Refresh({ refreshing: $$this.refreshing }) {
           List() {
             ForEach(this.rows, (row: RowState) => {
               ListItem() {
-                ThreadRowView({ row: row, account: this.accountId === ALL ? this.email(row.accountId) : '' })
+                ThreadRowView({
+                  row: row,
+                  account: this.accountId === ALL ? this.email(row.accountId) : '',
+                  selecting: this.selecting
+                })
               }
               .swipeAction({ end: () => {
                 this.swipe(row);
               } })
               .onClick(() => {
-                this.openThread(row);
+                if (this.selecting) {
+                  this.choose(row, !row.chosen);
+                } else {
+                  this.openThread(row);
+                }
               })
               .bindContextMenu(this.rowMenu(row), ResponseType.LongPress)
             }, (row: RowState) => row.key)

@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.2.0-hitechcloud.1] - 2026-12-30
+
+**For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.
+
+- Several conversations at once: press and hold one, choose **Select**, then mark them done, read, unread, starred or spam, or move them to Trash.
+- Empty Trash and Empty Spam.
+- Gatekeeper: mail from people you don't know waits until you let them in or block them. Off until you turn it on, for each account.
+- Filters: what the app does by itself with mail from, to, about or with something; also for mail already there. New mail is filtered when the app refreshes.
+- Templates in the composer.
+- Private notes on conversations, on this device only.
+- A sign-in code shown over its message, with a button to copy it.
+- A question before a message that mentions a file goes without one; it can be turned off.
+- A time to snooze until or send at can be typed, such as `tomorrow 9am` or `3d`.
+- Messages to be sent later can be sent now, or given another time.
+- The settings as a file, to export and import; it works with HiTechCloud Mail on other devices.
+- Signing in again to an account, without removing it.
+
 ## [0.1.0-hitechcloud.1] - 2026-12-30
 
 The first version, for HarmonyOS 5 and later.

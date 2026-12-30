@@ -426,11 +426,17 @@ impl From<ffi::MailMessage> for Message {
 pub struct MailThread {
     pub id: String,
     pub messages: Vec<Message>,
+    /// The sign-in code its latest message gives, to copy.
+    pub code: Option<String>,
 }
 
-impl From<ffi::MailThread> for MailThread {
-    fn from(thread: ffi::MailThread) -> Self {
+impl MailThread {
+    pub fn of(thread: ffi::MailThread, subject: String) -> Self {
         MailThread {
+            code: thread
+                .messages
+                .last()
+                .and_then(|message| ffi::sign_in_code(subject, message)),
             id: thread.id,
             messages: thread.messages.into_iter().map(Message::from).collect(),
         }

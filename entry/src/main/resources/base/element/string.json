@@ -318,7 +318,7 @@
     },
     {
       "name": "error_signed_out",
-      "value": "The server refused this account’s sign-in. Remove the account and add it again."
+      "value": "The server refused this account’s sign-in. Sign in again in Settings, under the account."
     },
     {
       "name": "error_app_password",
@@ -667,6 +667,334 @@
     {
       "name": "or_password",
       "value": "or with a password"
+    },
+    {
+      "name": "select",
+      "value": "Select"
+    },
+    {
+      "name": "select_all",
+      "value": "Select all"
+    },
+    {
+      "name": "some_not_changed",
+      "value": "%d conversations couldn’t be changed."
+    },
+    {
+      "name": "empty_trash",
+      "value": "Empty Trash"
+    },
+    {
+      "name": "empty_spam",
+      "value": "Empty Spam"
+    },
+    {
+      "name": "empty_detail",
+      "value": "Everything in it is deleted for good, on the server too. This can’t be undone."
+    },
+    {
+      "name": "delete_for_good",
+      "value": "Delete"
+    },
+    {
+      "name": "delete",
+      "value": "Delete"
+    },
+    {
+      "name": "gatekeeper",
+      "value": "Gatekeeper"
+    },
+    {
+      "name": "gatekeeper_waiting",
+      "value": "New senders waiting: %d"
+    },
+    {
+      "name": "gatekeeper_look",
+      "value": "Look"
+    },
+    {
+      "name": "gatekeeper_detail",
+      "value": "The first mail from people you don’t know waits here instead of in the inbox."
+    },
+    {
+      "name": "gatekeeper_switch_detail",
+      "value": "Holds back mail from people you don’t know until you let them in. On this device only."
+    },
+    {
+      "name": "gatekeeper_more",
+      "value": "%d conversations"
+    },
+    {
+      "name": "nobody_waits",
+      "value": "Nobody is waiting"
+    },
+    {
+      "name": "let_in",
+      "value": "Let in"
+    },
+    {
+      "name": "sender_let_in",
+      "value": "%s was let in"
+    },
+    {
+      "name": "sender_blocked",
+      "value": "%s was blocked"
+    },
+    {
+      "name": "new_mail",
+      "value": "New mail"
+    },
+    {
+      "name": "filters",
+      "value": "Filters"
+    },
+    {
+      "name": "filters_detail",
+      "value": "What this app does by itself with new mail. Tap a filter to change it."
+    },
+    {
+      "name": "new_filter",
+      "value": "New filter"
+    },
+    {
+      "name": "delete_filter",
+      "value": "Delete this filter?"
+    },
+    {
+      "name": "filter_like_this",
+      "value": "Filter mail like this"
+    },
+    {
+      "name": "filter_when",
+      "value": "When mail matches all of these"
+    },
+    {
+      "name": "filter_then",
+      "value": "Do this"
+    },
+    {
+      "name": "filter_from",
+      "value": "From"
+    },
+    {
+      "name": "filter_to",
+      "value": "To"
+    },
+    {
+      "name": "filter_subject",
+      "value": "Subject has"
+    },
+    {
+      "name": "filter_words",
+      "value": "Has the words"
+    },
+    {
+      "name": "filter_attachment",
+      "value": "Has an attachment"
+    },
+    {
+      "name": "filter_commas",
+      "value": "Separate several with commas: any of them is enough."
+    },
+    {
+      "name": "filter_archive",
+      "value": "Skip the inbox"
+    },
+    {
+      "name": "folder",
+      "value": "Folder or label"
+    },
+    {
+      "name": "no_folder",
+      "value": "None"
+    },
+    {
+      "name": "filter_apply",
+      "value": "Also for mail already here"
+    },
+    {
+      "name": "filter_apply_detail",
+      "value": "Changes matching mail now, on the server too."
+    },
+    {
+      "name": "filter_applied",
+      "value": "Conversations changed: %d"
+    },
+    {
+      "name": "filter_no_search",
+      "value": "Say which mail the filter is for."
+    },
+    {
+      "name": "filter_gmail_only",
+      "value": "It has a search word only Gmail knows."
+    },
+    {
+      "name": "filter_everything",
+      "value": "It would match every message. Narrow it down."
+    },
+    {
+      "name": "filter_no_action",
+      "value": "Choose what the filter does."
+    },
+    {
+      "name": "filter_too_many",
+      "value": "This account can’t have more filters."
+    },
+    {
+      "name": "templates",
+      "value": "Templates"
+    },
+    {
+      "name": "no_templates",
+      "value": "No templates yet. Write a message, then save it as one here."
+    },
+    {
+      "name": "save_as_template",
+      "value": "Save this message as a template"
+    },
+    {
+      "name": "template_name",
+      "value": "Name"
+    },
+    {
+      "name": "template_replace",
+      "value": "Replace the template “%s”?"
+    },
+    {
+      "name": "template_delete",
+      "value": "Delete the template “%s”?"
+    },
+    {
+      "name": "replace",
+      "value": "Replace"
+    },
+    {
+      "name": "untitled",
+      "value": "Untitled"
+    },
+    {
+      "name": "template_empty",
+      "value": "There is nothing to save as a template."
+    },
+    {
+      "name": "template_full",
+      "value": "There is no room for this template."
+    },
+    {
+      "name": "send_now",
+      "value": "Send now"
+    },
+    {
+      "name": "change_time",
+      "value": "Change the time"
+    },
+    {
+      "name": "note",
+      "value": "Private note"
+    },
+    {
+      "name": "note_detail",
+      "value": "Only on this device. It’s never sent, but it is part of an exported settings file."
+    },
+    {
+      "name": "note_hint",
+      "value": "Write a note"
+    },
+    {
+      "name": "add_note",
+      "value": "Add a private note"
+    },
+    {
+      "name": "edit_note",
+      "value": "Edit the private note"
+    },
+    {
+      "name": "delete_note",
+      "value": "Delete the note"
+    },
+    {
+      "name": "sign_in_code",
+      "value": "Sign-in code"
+    },
+    {
+      "name": "copy_code",
+      "value": "Copy code"
+    },
+    {
+      "name": "code_copied",
+      "value": "Code copied"
+    },
+    {
+      "name": "attachment_reminder",
+      "value": "Remind me of a missing file"
+    },
+    {
+      "name": "attachment_reminder_detail",
+      "value": "Asks before sending a message that mentions a file and has none."
+    },
+    {
+      "name": "no_file_title",
+      "value": "Send without a file?"
+    },
+    {
+      "name": "no_file_detail",
+      "value": "Your message mentions an attachment, but nothing is attached."
+    },
+    {
+      "name": "send_anyway",
+      "value": "Send anyway"
+    },
+    {
+      "name": "settings_file",
+      "value": "Settings file"
+    },
+    {
+      "name": "export_settings",
+      "value": "Export settings"
+    },
+    {
+      "name": "export_settings_detail",
+      "value": "Accounts, signatures, filters, templates and notes, readable by anyone who has the file. No passwords and no mail."
+    },
+    {
+      "name": "import_settings",
+      "value": "Import settings"
+    },
+    {
+      "name": "import_settings_detail",
+      "value": "From this app or HiTechCloud Mail on another device."
+    },
+    {
+      "name": "import_review",
+      "value": "Accounts whose settings are replaced: %1$d\nAccounts added, to sign in to again: %2$d\nFilters added: %3$d (moving mail to Trash: %4$d)\nTemplates added: %5$d\nThe app’s own settings are replaced too."
+    },
+    {
+      "name": "import_sign_in",
+      "value": "Imported. Sign in again in Settings: %s"
+    },
+    {
+      "name": "imported",
+      "value": "Settings imported"
+    },
+    {
+      "name": "not_settings",
+      "value": "That file is too large to be a settings file."
+    },
+    {
+      "name": "sign_in_again",
+      "value": "Sign in again"
+    },
+    {
+      "name": "sign_in_again_detail",
+      "value": "When your password changed, or the server stopped accepting this account."
+    },
+    {
+      "name": "signed_in",
+      "value": "Signed in"
+    },
+    {
+      "name": "selected",
+      "value": "Selected"
     }
   ]
 }

@@ -32,6 +32,20 @@ export class MailError {
         return $r('app.string.error_busy');
       case 'notFound':
         return $r('app.string.error_not_found');
+      case 'filterNoSearch':
+        return $r('app.string.filter_no_search');
+      case 'filterGmailOnly':
+        return $r('app.string.filter_gmail_only');
+      case 'filterEverything':
+        return $r('app.string.filter_everything');
+      case 'filterNoAction':
+        return $r('app.string.filter_no_action');
+      case 'filterTooMany':
+        return $r('app.string.filter_too_many');
+      case 'templateEmpty':
+        return $r('app.string.template_empty');
+      case 'templateFull':
+        return $r('app.string.template_full');
       default:
         return this.words;
     }

@@ -1,4 +1,6 @@
+import { parseTime, timeExamples } from 'libhitechcloud_mail_harmony.so';
 import { longDate } from '../mail/Dates';
+import { isEnglish } from '../mail/Language';
 
 /** A time to snooze or send at, under its words when it has some. */
 export interface TimeChoice {
@@ -8,13 +10,15 @@ export interface TimeChoice {
   onlyIfNoReply: boolean;
 }
 
-/** Times to choose from, and any other through the system's picker. */
+/** Times to choose from, and any other typed or through the system's picker. */
 @Component
 export struct TimeSheet {
   heading: ResourceStr = '';
   choices: TimeChoice[] = [];
   chose: (choice: TimeChoice) => void = () => {
   };
+  /** What the typed words say. */
+  @State private guess: number | undefined = undefined;
 
   private pick(): void {
     const now = new Date();
@@ -54,6 +58,19 @@ export struct TimeSheet {
           .fontColor($r('app.color.text_primary'))
           .width('100%')
           .padding({ left: 20, top: 20, bottom: 8 })
+        TextInput({ placeholder: timeExamples(isEnglish()) })
+          .margin({ left: 16, right: 16, bottom: 4 })
+          .onChange((text: string) => {
+            // Vietnamese and most languages say the day first; English as the engine's other apps do.
+            this.guess = parseTime(text, isEnglish()) ?? undefined;
+          })
+        if (this.guess !== undefined) {
+          this.row(longDate(this.guess), '', () => {
+            if (this.guess !== undefined) {
+              this.chose({ atMs: this.guess, onlyIfNoReply: false });
+            }
+          })
+        }
         ForEach(this.choices, (choice: TimeChoice) => {
           this.row(choice.words ?? longDate(choice.atMs), choice.words === undefined ? '' : longDate(choice.atMs), () => {
             this.chose(choice);
