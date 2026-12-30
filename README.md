@@ -8,6 +8,8 @@ A native email app for HarmonyOS NEXT, written in ArkTS and ArkUI on the same Ru
 
 **Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-en.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-en.pdf)
 
+**Guides in Vietnamese**: [index](docs/vi/README.md) · **Full deck in Vietnamese**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pdf) · [catalog](docs/presentation/hitechcloud-mail-harmony-catalog-vi.pdf) · [handbook](docs/presentation/hitechcloud-mail-harmony-so-tay-ky-thuat-vi.pdf)
+
 <p align="center"><img src="docs/presentation/images/features-en.png" alt="Already written: One list for all inboxes; Snooze and reminders; S/MIME and OpenPGP; Safe HTML view; Writing; Gatekeeper and filters"></p>
 
 ## How it works
@@ -20,7 +22,7 @@ A native email app for HarmonyOS NEXT, written in ArkTS and ArkUI on the same Ru
 - A search bar at the top of every list, your mailboxes and accounts in a drawer from the left, and Compose at the bottom right.
 - All inboxes in one list, mailboxes, folders and search; mail kept encrypted on the device.
 - Done, trash, star, read, spam and move; snooze, and reminders when nobody replies; blocked senders; unsubscribe.
-- HTML mail in a view without scripts, and without network until you load its pictures.
+- HTML mail in a view without scripts. Pictures load by default; with Always load pictures off, a message uses no network until you load them.
 - Verified sender logos (BIMI), and S/MIME and OpenPGP signatures checked, with the certificate to look at.
 - Your own S/MIME certificate, to sign and encrypt what you send and read what is encrypted to you.
 - Several conversations changed at once; Trash and Spam emptied; Gatekeeper for people you don't know; filters; private notes.
