@@ -13,13 +13,15 @@ import {
   Person,
   readThread,
   setNote,
-  snooze
+  snooze,
+  unsnooze
 } from 'libhitechcloud_mail_harmony.so';
 import { common } from '@kit.AbilityKit';
 import { pasteboard } from '@kit.BasicServicesKit';
 import { Avatar, Avatars } from '../mail/Avatars';
 import { longDate, shortDate } from '../mail/Dates';
 import { MailError } from '../mail/MailError';
+import { Undo, undoOne } from '../mail/Undo';
 import { Compose } from '../mail/Compose';
 import { saveFile } from '../mail/Files';
 import { opensOutside } from '../mail/Html';
@@ -41,7 +43,7 @@ export interface ThreadParams {
   /** It was opened and marked read. */
   read: () => void;
   /** Makes a change that takes it out of the list, for the list to put back if refused. */
-  leave: (change: () => Promise<Object | void>) => void;
+  leave: (change: () => Promise<Object | void>, undo?: Undo) => void;
   markUnread: () => void;
 }
 
@@ -153,16 +155,17 @@ export struct ThreadPage {
     }
   }
 
-  private leave(change: (params: ThreadParams) => Promise<Object | void>): void {
+  private leave(change: (params: ThreadParams) => Promise<Object | void>, undo?: Undo): void {
     const params = this.params;
     if (params !== undefined) {
-      params.leave(() => change(params));
+      params.leave(() => change(params), undo);
       this.pages.pop();
     }
   }
 
   private act(action: string): void {
-    this.leave((params: ThreadParams) => apply(params.accountId, params.threadId, action));
+    this.leave((params: ThreadParams) => apply(params.accountId, params.threadId, action),
+      undoOne(this.params?.accountId ?? '', this.params?.threadId ?? '', action));
   }
 
   private answer(message: Message, kind: string): void {
@@ -241,7 +244,10 @@ export struct ThreadPage {
       chose: (choice: TimeChoice) => {
         this.snoozing = false;
         this.leave((params: ThreadParams) =>
-        snooze(params.accountId, params.threadId, choice.atMs, choice.onlyIfNoReply));
+        snooze(params.accountId, params.threadId, choice.atMs, choice.onlyIfNoReply), {
+          words: $r('app.string.did_snooze', longDate(choice.atMs)),
+          change: () => unsnooze(this.params?.accountId ?? '', this.params?.threadId ?? '')
+        });
       }
     })
   }

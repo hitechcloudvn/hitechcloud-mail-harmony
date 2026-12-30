@@ -1,6 +1,6 @@
 [package]
 name = "hitechcloud-mail-harmony"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 description = "HiTechCloud Mail's mail engine for HarmonyOS: a Node-API module over hitechcloud-mail-ffi."
 license = "GPL-3.0-or-later"

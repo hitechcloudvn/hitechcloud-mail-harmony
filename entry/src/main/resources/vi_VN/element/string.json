@@ -995,6 +995,186 @@
     {
       "name": "selected",
       "value": "Đã chọn"
+    },
+    {
+      "name": "did_done",
+      "value": "Đã đánh dấu xong"
+    },
+    {
+      "name": "did_done_many",
+      "value": "Đã đánh dấu xong %d cuộc trò chuyện"
+    },
+    {
+      "name": "did_trash",
+      "value": "Đã chuyển vào thùng rác"
+    },
+    {
+      "name": "did_trash_many",
+      "value": "Đã chuyển %d cuộc trò chuyện vào thùng rác"
+    },
+    {
+      "name": "did_spam",
+      "value": "Đã báo cáo thư rác"
+    },
+    {
+      "name": "did_spam_many",
+      "value": "Đã báo cáo %d cuộc trò chuyện là thư rác"
+    },
+    {
+      "name": "did_put_back",
+      "value": "Đã chuyển về hộp thư đến"
+    },
+    {
+      "name": "did_snooze",
+      "value": "Đã tạm ẩn đến %s"
+    },
+    {
+      "name": "unread",
+      "value": "Chưa đọc"
+    },
+    {
+      "name": "with_files",
+      "value": "Có tệp đính kèm"
+    },
+    {
+      "name": "this_week",
+      "value": "7 ngày qua"
+    },
+    {
+      "name": "folders",
+      "value": "Thư mục"
+    },
+    {
+      "name": "new_folder",
+      "value": "Thư mục mới"
+    },
+    {
+      "name": "folder_name",
+      "value": "Tên"
+    },
+    {
+      "name": "create",
+      "value": "Tạo"
+    },
+    {
+      "name": "folder_hint",
+      "value": "Gõ Cha/Con để tạo thư mục nằm trong thư mục khác."
+    },
+    {
+      "name": "rename",
+      "value": "Đổi tên"
+    },
+    {
+      "name": "delete_folder",
+      "value": "Xoá “%s”?"
+    },
+    {
+      "name": "delete_folder_detail",
+      "value": "Thư mục bị xoá trên máy chủ. Thư bên trong vẫn được giữ lại."
+    },
+    {
+      "name": "notes",
+      "value": "Ghi chú"
+    },
+    {
+      "name": "search_notes",
+      "value": "Tìm ghi chú"
+    },
+    {
+      "name": "no_notes",
+      "value": "Chưa có ghi chú nào. Viết từ menu của một cuộc trò chuyện."
+    },
+    {
+      "name": "account",
+      "value": "Tài khoản"
+    },
+    {
+      "name": "account_on",
+      "value": "Dùng tài khoản này"
+    },
+    {
+      "name": "account_on_detail",
+      "value": "Khi tắt, tài khoản vẫn ở đây nhưng không được kiểm tra, hiển thị hay dùng để gửi."
+    },
+    {
+      "name": "last_account",
+      "value": "Phải có ít nhất một tài khoản đang bật."
+    },
+    {
+      "name": "make_default",
+      "value": "Dùng cho thư mới"
+    },
+    {
+      "name": "is_default",
+      "value": "Thư mới được gửi từ tài khoản này."
+    },
+    {
+      "name": "default_account",
+      "value": "Mặc định"
+    },
+    {
+      "name": "nickname",
+      "value": "Tên hiển thị trong ứng dụng"
+    },
+    {
+      "name": "your_name",
+      "value": "Tên của bạn mà người nhận thấy"
+    },
+    {
+      "name": "other_addresses",
+      "value": "Địa chỉ gửi khác"
+    },
+    {
+      "name": "read_from_gmail",
+      "value": "Đọc từ Gmail"
+    },
+    {
+      "name": "alias_address",
+      "value": "Địa chỉ"
+    },
+    {
+      "name": "add",
+      "value": "Thêm"
+    },
+    {
+      "name": "alias_detail",
+      "value": "Máy chủ thư của bạn phải cho phép gửi từ địa chỉ này."
+    },
+    {
+      "name": "always_bcc",
+      "value": "Luôn gửi Bcc"
+    },
+    {
+      "name": "always_bcc_hint",
+      "value": "Các địa chỉ, cách nhau bằng dấu phẩy"
+    },
+    {
+      "name": "on_this_device",
+      "value": "Thư lưu trên thiết bị này"
+    },
+    {
+      "name": "clear",
+      "value": "Xoá bớt"
+    },
+    {
+      "name": "clear_mail",
+      "value": "Xoá thư đang lưu ở đây?"
+    },
+    {
+      "name": "clear_mail_detail",
+      "value": "Thư vẫn còn trên máy chủ và được tải lại khi bạn mở."
+    },
+    {
+      "name": "template_name_taken",
+      "value": "Đã có mẫu khác mang tên này."
+    },
+    {
+      "name": "from",
+      "value": "Từ"
+    },
+    {
+      "name": "no_own_folders",
+      "value": "Chưa có thư mục nào."
     }
   ]
 }

@@ -3,10 +3,55 @@
 export interface Account {
   id: string;
   email: string;
-  name: string;
+  /** What the user calls it; empty shows the address. */
+  nickname: string;
+  /** The name its mail goes out with (Gmail uses its own). */
+  senderName: string;
   isDefault: boolean;
   /** 'google' or 'microsoft' when it signs in on the provider's page, else none. */
   provider?: string;
+  /** Turned off: kept, but not checked, listed or sent from. */
+  off: boolean;
+  aliases: Alias[];
+  alwaysBcc: string[];
+}
+
+/** Another address an account sends from. */
+export interface Alias {
+  address: string;
+  name: string;
+  /** Kept by the provider: it is taken off there. */
+  fromProvider: boolean;
+}
+
+/** A folder or label of the user's: its whole path, 'Parent/Child'. */
+export interface Folder {
+  id: string;
+  name: string;
+}
+
+/** A note, with the conversation it is on. */
+export interface NoteRow {
+  accountId: string;
+  threadId: string;
+  subject: string;
+  text: string;
+  updatedMs: number;
+}
+
+/** How many conversations are unread (of Drafts, how many there are). */
+export interface MailboxCount {
+  mailbox: string;
+  count: number;
+}
+
+/** A mailto: link as a message to write. */
+export interface Mailto {
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  body: string;
 }
 
 export interface MailServer {
@@ -156,6 +201,8 @@ export interface OutgoingMessage {
   kept: Attachment[];
   reply?: ReplyRef;
   protection?: Protection;
+  /** The account's address or an alias. None: its own. */
+  from?: string;
 }
 
 /** What the composer opens with: a new message, an answer or a saved draft. */
@@ -172,6 +219,8 @@ export interface Start {
   draftId?: string;
   /** None for an account with neither a certificate nor a key. */
   protection?: Protection;
+  /** The address it starts from. None: the account's own. */
+  from?: string;
 }
 
 export interface HeldSend {
@@ -342,6 +391,7 @@ export const setNote: (accountId: string, threadId: string, text: string, subjec
 export const templates: () => Template[];
 export const templateExists: (name: string) => boolean;
 export const saveTemplate: (name: string, untitled: string, subject: string, text: string) => Promise<void>;
+export const renameTemplate: (id: string, name: string) => Promise<void>;
 export const deleteTemplate: (id: string) => Promise<void>;
 
 export const parseTime: (text: string, monthFirst: boolean) => number | null;
@@ -357,3 +407,33 @@ export const updatePassword: (accountId: string, password: string) => Promise<Ac
 export const reschedule: (accountId: string, draftId: string, atMs: number) => Promise<void>;
 /** 'sent', 'unsure' or 'gone'. */
 export const sendScheduledNow: (accountId: string, draftId: string) => Promise<string>;
+
+export const setNickname: (accountId: string, nickname: string) => Promise<void>;
+export const setSenderName: (accountId: string, name: string) => Promise<void>;
+export const setDefaultAccount: (accountId: string) => Promise<void>;
+/** Whether it is on now: the last account on stays on. */
+export const turnAccount: (accountId: string, on: boolean) => Promise<boolean>;
+/** The addresses kept of those typed. */
+export const setAlwaysBcc: (accountId: string, typed: string) => Promise<string[]>;
+export const addAlias: (accountId: string, address: string, name: string) => Promise<void>;
+export const removeAlias: (accountId: string, address: string) => Promise<void>;
+export const refreshAliases: (accountId: string) => Promise<Alias[]>;
+/** In bytes. */
+export const accountStorage: (accountId: string) => Promise<number>;
+export const clearAccountMail: (accountId: string) => Promise<void>;
+/** The signature's HTML of mail from this address. */
+export const signatureOf: (accountId: string, from?: string) => string | null;
+
+export const folders: (accountId: string) => Promise<Folder[]>;
+export const createFolder: (accountId: string, name: string) => Promise<void>;
+export const renameFolder: (accountId: string, folderId: string, name: string) => Promise<void>;
+export const deleteFolder: (accountId: string, folderId: string) => Promise<void>;
+
+/** Of one account, or of all; an empty query finds every note. */
+export const searchNotes: (accountId: string | undefined, query: string) => Promise<NoteRow[]>;
+
+export const mailboxCounts: (accountId: string, look: boolean) => Promise<MailboxCount[]>;
+/** The action that undoes this one. */
+export const undoing: (action: string) => string | null;
+
+export const parseMailto: (link: string) => Mailto | null;

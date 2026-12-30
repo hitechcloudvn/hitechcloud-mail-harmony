@@ -1,7 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import {
   Account,
-  accounts,
   accountSecurity,
   AccountSecurity,
   BackupReview,
@@ -34,6 +33,8 @@ import {
 import { longDate } from '../mail/Dates';
 import { pickFiles, saveFile } from '../mail/Files';
 import { MailError } from '../mail/MailError';
+import { AccountSettings } from '../views/AccountSettings';
+import { accountName } from '../mail/Accounts';
 import { heading, SwitchRow } from '../views/SettingRows';
 import { TimeChoice, TimeSheet } from '../views/TimeSheet';
 import { FilterParams } from './FiltersPage';
@@ -45,7 +46,7 @@ const MOST_SETTINGS_BYTES = 64 * 1024 * 1024;
 
 @Component
 export struct SettingsPage {
-  @State accounts: Account[] = [];
+  @Prop accounts: Account[];
   /** The accounts are others now. */
   changed: () => void = () => {
   };
@@ -125,7 +126,6 @@ export struct SettingsPage {
         action: () => {
           this.run(async () => {
             const done = await importSettings(file);
-            this.accounts = accounts();
             this.chosen = preferences();
             this.changed();
             this.toast(done.added.length > 0 ? $r('app.string.import_sign_in', done.added.join(', ')) :
@@ -156,15 +156,27 @@ export struct SettingsPage {
           heading($r('app.string.accounts'))
           Column() {
             ForEach(this.accounts, (account: Account) => {
-              Text(account.email)
-                .fontSize(16)
-                .fontColor($r('app.color.text_primary'))
-                .width('100%')
-                .padding({ left: 16, right: 16, top: 14, bottom: 14 })
-                .onClick(() => {
-                  this.pages.pushPathByName('account', account);
-                })
-            }, (account: Account) => account.id)
+              Row({ space: 8 }) {
+                Column({ space: 2 }) {
+                  Text(accountName(account)).fontSize(16).fontColor($r('app.color.text_primary'))
+                  if (account.nickname.length > 0) {
+                    Text(account.email).fontSize(12).fontColor($r('app.color.text_secondary'))
+                  }
+                }
+                .alignItems(HorizontalAlign.Start)
+                .layoutWeight(1)
+                if (account.off) {
+                  Text($r('app.string.off')).fontSize(13).fontColor($r('app.color.text_secondary'))
+                } else if (account.isDefault && this.accounts.length > 1) {
+                  Text($r('app.string.default_account')).fontSize(13).fontColor($r('app.color.text_secondary'))
+                }
+              }
+              .width('100%')
+              .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+              .onClick(() => {
+                this.pages.pushPathByName('account', account);
+              })
+            }, (account: Account) => JSON.stringify(account))
           }
           .borderRadius(14)
           .backgroundColor($r('app.color.surface'))
@@ -280,6 +292,9 @@ export struct SettingsPage {
 export struct AccountPage {
   account: Account | undefined = undefined;
   removed: () => void = () => {
+  };
+  /** It is named, or turned on or off, otherwise now. */
+  changed: () => void = () => {
   };
   @Consume('pages') pages: NavPathStack;
   @State private gatekeeper: boolean = false;
@@ -566,6 +581,15 @@ export struct AccountPage {
           if (this.notice !== '') {
             Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%').padding({ top: 12 })
           }
+          AccountSettings({
+            accountId: this.account?.id ?? '',
+            run: (work: (id: string) => Promise<void>) => {
+              this.run(work);
+            },
+            changed: () => {
+              this.changed();
+            }
+          })
           heading($r('app.string.signature'))
           TextArea({ text: $$this.signature, placeholder: $r('app.string.signature_hint') })
             .backgroundColor($r('app.color.surface'))
@@ -590,6 +614,14 @@ export struct AccountPage {
               .onClick(() => {
                 const params: FilterParams = { accountId: this.account?.id ?? '' };
                 this.pages.pushPathByName('filters', params);
+              })
+            Text($r('app.string.folders'))
+              .fontSize(16)
+              .fontColor($r('app.color.text_primary'))
+              .width('100%')
+              .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+              .onClick(() => {
+                this.pages.pushPathByName('folders', this.account?.id ?? '');
               })
             if (this.known) {
               SwitchRow({
@@ -682,7 +714,7 @@ export struct AccountPage {
       .width('100%')
       .height('100%')
     }
-    .title(this.account?.email ?? '')
+    .title(accountName(this.account))
     .bindSheet($$this.rescheduling, this.rescheduleSheet, {
       detents: [SheetSize.FIT_CONTENT],
       backgroundColor: $r('app.color.background')

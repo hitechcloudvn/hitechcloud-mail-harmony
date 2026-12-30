@@ -1,4 +1,5 @@
 import {
+  Account,
   Attachment,
   deleteDraft,
   mentionsAttachment,
@@ -11,6 +12,7 @@ import {
   queueSend,
   saveDraft,
   scheduleSend,
+  signatureOf,
   sendLaterTimes,
   Start,
   startAnswer,
@@ -18,6 +20,7 @@ import {
   suggestContacts,
   Template
 } from 'libhitechcloud_mail_harmony.so';
+import { FromChoice, fromChoices } from '../mail/Accounts';
 import { addresses, chosen, Compose, recipients, typing, Undoable } from '../mail/Compose';
 import { longDate } from '../mail/Dates';
 import { pickFiles } from '../mail/Files';
@@ -33,10 +36,14 @@ const MOST_BYTES = 25 * 1024 * 1024;
 @Component
 export struct ComposePage {
   compose: Compose | undefined = undefined;
+  accounts: Account[] = [];
   sent: (sent: Undoable) => void = () => {
   };
   @Consume('pages') pages: NavPathStack;
   @State private start: Start | undefined = undefined;
+  /** The account it is written in, and the address it is from; empty is the account's own. */
+  @State private accountId: string = '';
+  @State private from: string = '';
   @State private to: string = '';
   @State private cc: string = '';
   @State private bcc: string = '';
@@ -85,6 +92,15 @@ export struct ComposePage {
         start = await startAnswer(compose.accountId, compose.threadId ?? '', compose.messageKey ?? '', compose.kind,
           compose.dateText ?? '');
       }
+      if (compose.link !== undefined) {
+        start.to = compose.link.to;
+        start.cc = compose.link.cc;
+        start.bcc = [start.bcc, compose.link.bcc].filter((one: string) => one.length > 0).join(', ');
+        start.subject = compose.link.subject;
+        start.body = compose.link.body;
+      }
+      this.accountId = compose.accountId;
+      this.from = start.from ?? '';
       this.to = start.to;
       this.cc = start.cc;
       this.bcc = start.bcc;
@@ -104,9 +120,56 @@ export struct ComposePage {
     }
   }
 
+  /** The addresses it can be from: every account's while it is new, else its account's. */
+  private choices(): FromChoice[] {
+    const free = this.start !== undefined && this.start.draftId === undefined && this.start.reply === undefined &&
+      this.kept.length === 0;
+    return fromChoices(this.accounts.filter((one: Account) => free || one.id === this.accountId));
+  }
+
+  private fromAddress(): string {
+    return this.from.length > 0 ? this.from :
+      this.accounts.find((one: Account) => one.id === this.accountId)?.email ?? '';
+  }
+
+  /** From another address: with its signature, and as its account protects mail. */
+  private sendFrom(choice: FromChoice): void {
+    const start = this.start;
+    if (start === undefined || choice.address === this.fromAddress()) {
+      return;
+    }
+    this.run(async () => {
+      const signed = start.signature !== undefined && start.signature.length > 0;
+      if (choice.accountId !== this.accountId) {
+        const other = await startMessage(choice.accountId);
+        start.protection = other.protection;
+        this.sign = other.protection?.sign ?? false;
+        this.encrypt = other.protection?.encrypt ?? false;
+        this.accountId = choice.accountId;
+      }
+      this.from = choice.address;
+      // A draft has its signature in its text: another is not added.
+      if (signed || start.draftId === undefined) {
+        start.signature = signatureOf(choice.accountId, choice.address) ?? undefined;
+      }
+      this.start = start;
+    });
+  }
+
+  @Builder
+  private fromMenu() {
+    Menu() {
+      ForEach(this.choices(), (choice: FromChoice) => {
+        MenuItem({ content: choice.address }).onClick(() => {
+          this.sendFrom(choice);
+        })
+      }, (choice: FromChoice) => `${choice.accountId} ${choice.address}`)
+    }
+  }
+
   /** All it says, to tell whether anything changed. */
   private says(): string {
-    return JSON.stringify([this.to, this.cc, this.bcc, this.subject, this.body, this.quoted, this.sign, this.encrypt,
+    return JSON.stringify([this.accountId, this.from, this.to, this.cc, this.bcc, this.subject, this.body, this.quoted, this.sign, this.encrypt,
       this.files.map((file: OutgoingFile) => `${file.name} ${file.bytes.byteLength}`),
       this.kept.map((file: Attachment) => file.attachmentId)]);
   }
@@ -128,7 +191,8 @@ export struct ComposePage {
       files: this.files,
       kept: this.kept,
       reply: this.start?.reply,
-      protection: this.protection()
+      protection: this.protection(),
+      from: this.from.length > 0 ? this.from : undefined
     };
   }
 
@@ -145,7 +209,8 @@ export struct ComposePage {
       kept: message.kept,
       reply: message.reply,
       draftId: this.start?.draftId,
-      protection: message.protection
+      protection: message.protection,
+      from: message.from
     };
     return { accountId: accountId, kind: 'again', written: written, files: message.files };
   }
@@ -214,9 +279,9 @@ export struct ComposePage {
     }
     this.run(async () => {
       const message = this.message();
-      const held = await queueSend(compose.accountId, message, this.start?.draftId);
+      const held = await queueSend(this.accountId, message, this.start?.draftId);
       this.pages.pop();
-      this.sent({ id: held.id, deliverAtMs: held.deliverAtMs, again: this.again(compose.accountId, message) });
+      this.sent({ id: held.id, deliverAtMs: held.deliverAtMs, again: this.again(this.accountId, message) });
     });
   }
 
@@ -226,7 +291,7 @@ export struct ComposePage {
       return;
     }
     this.run(async () => {
-      await scheduleSend(compose.accountId, this.message(), this.start?.draftId, atMs);
+      await scheduleSend(this.accountId, this.message(), this.start?.draftId, atMs);
       this.pages.pop();
       this.getUIContext().getPromptAction()
         .showToast({ message: $r('app.string.scheduled_for', longDate(atMs)), duration: 5000 });
@@ -239,7 +304,7 @@ export struct ComposePage {
       return;
     }
     this.run(async () => {
-      await saveDraft(compose.accountId, this.start?.draftId, this.message());
+      await saveDraft(this.accountId, this.start?.draftId, this.message());
       this.pages.pop();
       this.getUIContext().getPromptAction().showToast({ message: $r('app.string.draft_saved') });
     });
@@ -269,7 +334,7 @@ export struct ComposePage {
       return;
     }
     this.run(async () => {
-      await deleteDraft(compose.accountId, id);
+      await deleteDraft(this.accountId, id);
       this.pages.pop();
     });
   }
@@ -282,7 +347,7 @@ export struct ComposePage {
       return;
     }
     try {
-      const people = await suggestContacts(this.compose?.accountId ?? '', query,
+      const people = await suggestContacts(this.accountId, query,
         addresses(`${this.to}, ${this.cc}, ${this.bcc}`));
       // Only for what is typed now.
       if (this.field === field && typing(this.typed(field)) === query) {
@@ -502,6 +567,23 @@ export struct ComposePage {
               })
             }
           } else {
+            if (this.choices().length > 1) {
+              Row({ space: 8 }) {
+                Text($r('app.string.from')).fontSize(14).fontColor($r('app.color.text_secondary'))
+                Text(this.fromAddress())
+                  .fontSize(15)
+                  .fontColor($r('app.color.text_primary'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .layoutWeight(1)
+                Image($r('app.media.more')).width(16).height(16).fillColor($r('app.color.text_secondary'))
+              }
+              .width('100%')
+              .padding({ left: 16, right: 16, top: 12, bottom: 12 })
+              .accessibilityGroup(true)
+              .bindMenu(this.fromMenu)
+              Divider().color($r('app.color.line'))
+            }
             TextInput({ text: $$this.to, placeholder: $r('app.string.to') })
               .type(InputType.Email)
               .backgroundColor(Color.Transparent)

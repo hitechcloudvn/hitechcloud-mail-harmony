@@ -29,6 +29,11 @@
             "entities": ["entity.system.browsable"],
             "actions": ["ohos.want.action.viewData"],
             "uris": [{ "scheme": "vn.hitechcloud.mail" }]
+          },
+          // An address tapped in another app or a web page.
+          {
+            "actions": ["ohos.want.action.sendToData", "ohos.want.action.viewData"],
+            "uris": [{ "scheme": "mailto" }]
           }
         ]
       }
