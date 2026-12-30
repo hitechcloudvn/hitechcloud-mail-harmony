@@ -1,10 +1,12 @@
 import {
   Attachment,
   deleteDraft,
+  mentionsAttachment,
   openDraft,
   OutgoingFile,
   OutgoingMessage,
   Person,
+  preferences,
   Protection,
   queueSend,
   saveDraft,
@@ -13,13 +15,16 @@ import {
   Start,
   startAnswer,
   startMessage,
-  suggestContacts
+  suggestContacts,
+  Template
 } from 'libhitechcloud_mail_harmony.so';
 import { addresses, chosen, Compose, recipients, typing, Undoable } from '../mail/Compose';
 import { longDate } from '../mail/Dates';
 import { pickFiles } from '../mail/Files';
+import { language } from '../mail/Language';
 import { MailError } from '../mail/MailError';
 import { fileSize } from '../mail/Names';
+import { TemplatesSheet } from '../views/TemplatesSheet';
 import { TimeChoice, TimeSheet } from '../views/TimeSheet';
 
 /** All the files of a message together. */
@@ -49,6 +54,8 @@ export struct ComposePage {
   /** The recipients field being typed in: 'to', 'cc' or 'bcc'. */
   @State private field: string = '';
   @State private later: boolean = false;
+  @State private templating: boolean = false;
+  private readonly bodyField: TextAreaController = new TextAreaController();
   /** What it said when last saved, or opened. */
   private saved: string = '';
 
@@ -159,7 +166,48 @@ export struct ComposePage {
     }
   }
 
+  /** Sends once the writer said that a file it speaks of is not missing. */
   private send(): void {
+    this.withFiles(() => {
+      this.sendNow();
+    });
+  }
+
+  private withFiles(go: () => void): void {
+    let missing = false;
+    try {
+      missing = this.files.length === 0 && this.kept.length === 0 && preferences().attachmentReminder &&
+        mentionsAttachment(`${this.compose?.kind === 'new' ? this.subject : ''}\n${this.body}`, language());
+    } catch (_) {
+      // Only a reminder.
+    }
+    if (!missing) {
+      go();
+      return;
+    }
+    this.getUIContext().showAlertDialog({
+      title: $r('app.string.no_file_title'),
+      message: $r('app.string.no_file_detail'),
+      primaryButton: {
+        value: $r('app.string.attach'), action: () => {
+          this.attach();
+        }
+      },
+      secondaryButton: { value: $r('app.string.send_anyway'), action: go }
+    });
+  }
+
+  /** Puts a template where the writer was, and its subject where there is none. */
+  private insert(template: Template): void {
+    this.templating = false;
+    if (this.subject.trim().length === 0) {
+      this.subject = template.subject;
+    }
+    const at = Math.min(this.body.length, Math.max(0, this.bodyField.getCaretOffset().index));
+    this.body = this.body.substring(0, at) + template.text + this.body.substring(at);
+  }
+
+  private sendNow(): void {
     const compose = this.compose;
     if (compose === undefined || this.start === undefined) {
       return;
@@ -177,7 +225,6 @@ export struct ComposePage {
     if (compose === undefined || this.start === undefined) {
       return;
     }
-    this.later = false;
     this.run(async () => {
       await scheduleSend(compose.accountId, this.message(), this.start?.draftId, atMs);
       this.pages.pop();
@@ -317,7 +364,21 @@ export struct ComposePage {
         return { atMs: atMs, onlyIfNoReply: false };
       }),
       chose: (choice: TimeChoice) => {
-        this.sendAt(choice.atMs);
+        this.later = false;
+        this.withFiles(() => {
+          this.sendAt(choice.atMs);
+        });
+      }
+    })
+  }
+
+  @Builder
+  private templateSheet() {
+    TemplatesSheet({
+      subject: this.subject,
+      body: this.body,
+      chose: (template: Template) => {
+        this.insert(template);
       }
     })
   }
@@ -325,6 +386,9 @@ export struct ComposePage {
   @Builder
   private moreMenu() {
     Menu() {
+      MenuItem({ content: $r('app.string.templates') }).enabled(!this.busy && this.start !== undefined).onClick(() => {
+        this.templating = true;
+      })
       MenuItem({ content: $r('app.string.send_later') }).enabled(this.ready()).onClick(() => {
         this.later = true;
       })
@@ -497,7 +561,7 @@ export struct ComposePage {
               }, (file: OutgoingFile, at: number) => `${at} ${file.name}`)
             }
             .padding({ left: 12, right: 12 })
-            TextArea({ text: $$this.body, placeholder: $r('app.string.write_here') })
+            TextArea({ text: $$this.body, placeholder: $r('app.string.write_here'), controller: this.bodyField })
               .backgroundColor(Color.Transparent)
               .borderRadius(0)
               .constraintSize({ minHeight: 220 })
@@ -531,6 +595,10 @@ export struct ComposePage {
     .menus(this.tools)
     .bindSheet($$this.later, this.laterSheet, {
       detents: [SheetSize.FIT_CONTENT],
+      backgroundColor: $r('app.color.background')
+    })
+    .bindSheet($$this.templating, this.templateSheet, {
+      detents: [SheetSize.MEDIUM, SheetSize.LARGE],
       backgroundColor: $r('app.color.background')
     })
     .onBackPressed(() => this.asksFirst())

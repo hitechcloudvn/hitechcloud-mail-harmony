@@ -181,6 +181,8 @@ pub struct Preferences {
     pub load_images: bool,
     pub quote_replies: bool,
     pub undo_send_seconds: u32,
+    /// Asks before sending a message that speaks of a file and has none.
+    pub attachment_reminder: bool,
     /// Pictures from Gravatar and from the sender's website, for senders without a logo.
     pub gravatar: bool,
     pub website_icons: bool,
@@ -196,6 +198,7 @@ pub fn preferences() -> Result<Preferences> {
         load_images: preferences.load_images,
         quote_replies: preferences.quote_replies,
         undo_send_seconds: preferences.undo_send_seconds,
+        attachment_reminder: preferences.attachment_reminder,
         gravatar: on(ffi::AvatarSourceId::Gravatar),
         website_icons: on(ffi::AvatarSourceId::Website),
     })
@@ -208,6 +211,7 @@ pub async fn set_preferences(preferences: Preferences) -> Result<()> {
         kept.load_images = preferences.load_images;
         kept.quote_replies = preferences.quote_replies;
         kept.undo_send_seconds = preferences.undo_send_seconds;
+        kept.attachment_reminder = preferences.attachment_reminder;
         engine.set_preferences(kept)?;
         let mut sources = engine.avatar_sources();
         for source in &mut sources {

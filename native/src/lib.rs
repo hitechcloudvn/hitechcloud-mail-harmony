@@ -10,6 +10,7 @@ pub mod compose;
 #[cfg(test)]
 mod no_runtime;
 pub mod settings;
+pub mod tidying;
 pub mod types;
 
 use std::sync::{Arc, OnceLock};
@@ -206,20 +207,29 @@ pub async fn search(account_id: String, query: String, page: Option<String>) -> 
 
 /// A thread as kept on the device, if its messages are. Disk.
 #[napi]
-pub async fn cached_thread(account_id: String, thread_id: String) -> Result<Option<MailThread>> {
+pub async fn cached_thread(
+    account_id: String,
+    thread_id: String,
+    subject: String,
+) -> Result<Option<MailThread>> {
     ask(move |engine| {
         let thread = engine.cached_thread(account_id, thread_id)?;
-        Ok(thread.map(MailThread::from))
+        Ok(thread.map(|thread| MailThread::of(thread, subject)))
     })
     .await
 }
 
+/// `subject` is the thread's, as listed: a sign-in code may be named there.
 #[napi]
-pub async fn read_thread(account_id: String, thread_id: String) -> Result<MailThread> {
+pub async fn read_thread(
+    account_id: String,
+    thread_id: String,
+    subject: String,
+) -> Result<MailThread> {
     ask(move |engine| {
         engine
             .read_thread(account_id, thread_id)
-            .map(MailThread::from)
+            .map(|thread| MailThread::of(thread, subject))
     })
     .await
 }
@@ -265,10 +275,15 @@ pub async fn download_attachment(
     .await
 }
 
-/// Makes the changes and sends the messages that waited for the connection. Network.
+/// Makes the changes and sends the messages that waited for the connection, and filters the
+/// mail that came. Network.
 #[napi]
 pub async fn catch_up(account_id: String) -> Result<()> {
-    ask(move |engine| engine.catch_up(account_id).map(|_| ())).await
+    ask(move |engine| {
+        engine.catch_up(account_id.clone())?;
+        engine.sweep_filters(account_id).map(|_| ())
+    })
+    .await
 }
 
 /// Every account's inbox together, as kept. Disk.

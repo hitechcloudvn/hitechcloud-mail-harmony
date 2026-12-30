@@ -5,6 +5,8 @@ import { Compose, Undoable } from '../mail/Compose';
 import { MailError } from '../mail/MailError';
 import { AddAccountPage } from './AddAccountPage';
 import { ComposePage } from './ComposePage';
+import { FilterParams, FiltersPage } from './FiltersPage';
+import { GatekeeperPage, GatekeeperParams } from './GatekeeperPage';
 import { MailboxPage } from './MailboxPage';
 import { AccountPage, SettingsPage } from './SettingsPage';
 import { ThreadPage, ThreadParams } from './ThreadPage';
@@ -123,7 +125,12 @@ struct Index {
         }
       })
     } else if (name === 'settings') {
-      SettingsPage({ accounts: this.accounts })
+      SettingsPage({
+        accounts: this.accounts,
+        changed: () => {
+          this.accounts = accounts();
+        }
+      })
     } else if (name === 'account') {
       AccountPage({
         account: param as Account,
@@ -132,16 +139,21 @@ struct Index {
           this.accounts = accounts();
         }
       })
+    } else if (name === 'gatekeeper') {
+      GatekeeperPage({ params: param as GatekeeperParams })
+    } else if (name === 'filters') {
+      FiltersPage({ params: param as FilterParams })
     } else if (name === 'addAccount') {
       NavDestination() {
         AddAccountPage({
+          again: param as Account | undefined,
           added: () => {
             this.accounts = accounts();
             this.pages.pop();
           }
         })
       }
-      .title($r('app.string.add_account'))
+      .title(param ? $r('app.string.sign_in_again') : $r('app.string.add_account'))
     }
   }
 

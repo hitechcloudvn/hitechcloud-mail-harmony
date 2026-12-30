@@ -7,10 +7,29 @@ export struct ThreadRowView {
   @ObjectLink row: RowState;
   /** The account it is in, where several are listed together. */
   @Prop account: string = '';
+  /** Several are being chosen: a mark stands where the picture is. */
+  @Prop selecting: boolean = false;
 
   build() {
     Row({ space: 12 }) {
-      AvatarView({ name: this.row.sender, address: this.row.address, authenticity: this.row.authenticity })
+      if (this.selecting) {
+        Stack() {
+          Circle()
+            .width(24)
+            .height(24)
+            .fill(this.row.chosen ? $r('app.color.accent') : Color.Transparent)
+            .stroke(this.row.chosen ? $r('app.color.accent') : $r('app.color.text_secondary'))
+            .strokeWidth(1.5)
+          if (this.row.chosen) {
+            Image($r('app.media.archive')).width(16).height(16).fillColor(Color.White)
+              .accessibilityText($r('app.string.selected'))
+          }
+        }
+        .width(40)
+        .height(40)
+      } else {
+        AvatarView({ name: this.row.sender, address: this.row.address, authenticity: this.row.authenticity })
+      }
       Column({ space: 2 }) {
         Row({ space: 6 }) {
           Text(this.row.sender)
@@ -82,6 +101,8 @@ export class RowState {
   readonly hasAttachments: boolean;
   unread: boolean;
   starred: boolean;
+  /** Among those chosen, while several are being chosen. */
+  chosen: boolean = false;
 
   constructor(row: ThreadRow, accountId: string) {
     this.id = row.id;

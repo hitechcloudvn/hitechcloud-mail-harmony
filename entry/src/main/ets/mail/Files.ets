@@ -2,6 +2,7 @@ import { uniformTypeDescriptor } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { fileIo, fileUri, picker } from '@kit.CoreFileKit';
 import { OutgoingFile } from 'libhitechcloud_mail_harmony.so';
+import { whole } from './Bytes';
 
 function mimeOf(name: string): string {
   const at = name.lastIndexOf('.');
@@ -69,4 +70,25 @@ export async function pickFiles(context: common.Context, count: number, most: nu
     }
   }
   return picked;
+}
+
+/** Writes a file where the reader picks: whether they picked a place. */
+export async function saveFile(context: common.Context, name: string, contents: Uint8Array): Promise<boolean> {
+  const options = new picker.DocumentSaveOptions();
+  options.newFileNames = [name];
+  const places = await new picker.DocumentViewPicker(context).save(options);
+  if (places.length === 0) {
+    return false;
+  }
+  const bytes = whole(contents);
+  const target = await fileIo.open(places[0], fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC);
+  try {
+    let written = 0;
+    while (written < bytes.byteLength) {
+      written += await fileIo.write(target.fd, bytes.slice(written));
+    }
+  } finally {
+    await fileIo.close(target);
+  }
+  return true;
 }

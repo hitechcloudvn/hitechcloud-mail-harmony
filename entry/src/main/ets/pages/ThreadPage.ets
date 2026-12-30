@@ -9,21 +9,24 @@ import {
   MailThread,
   Message,
   moveTo,
+  note,
   Person,
   readThread,
+  setNote,
   snooze
 } from 'libhitechcloud_mail_harmony.so';
 import { common } from '@kit.AbilityKit';
-import { fileIo, picker } from '@kit.CoreFileKit';
+import { pasteboard } from '@kit.BasicServicesKit';
 import { Avatar, Avatars } from '../mail/Avatars';
-import { whole } from '../mail/Bytes';
 import { longDate, shortDate } from '../mail/Dates';
 import { MailError } from '../mail/MailError';
 import { Compose } from '../mail/Compose';
+import { saveFile } from '../mail/Files';
 import { opensOutside } from '../mail/Html';
 import { fileSize } from '../mail/Names';
 import { snoozeChoices } from '../mail/Snoozes';
 import { AvatarView } from '../views/AvatarView';
+import { FilterParams } from './FiltersPage';
 import { HtmlView } from '../views/HtmlView';
 import { SecurityView } from '../views/SecurityView';
 import { TimeChoice, TimeSheet } from '../views/TimeSheet';
@@ -52,9 +55,15 @@ export struct ThreadPage {
   @State private snoozing: boolean = false;
   @State private moving: boolean = false;
   @State private folders: MailboxEntry[] = [];
+  /** A sign-in code to copy. */
+  @State private code: string = '';
+  @State private note: string = '';
+  @State private writingNote: boolean = false;
+  @State private newNote: string = '';
 
   aboutToAppear(): void {
     this.load();
+    this.readNote();
   }
 
   private async load(): Promise<void> {
@@ -65,7 +74,7 @@ export struct ThreadPage {
     this.loading = true;
     this.notice = '';
     try {
-      const kept = await cachedThread(params.accountId, params.threadId);
+      const kept = await cachedThread(params.accountId, params.threadId, params.subject);
       if (kept) {
         this.show(kept);
       }
@@ -73,7 +82,7 @@ export struct ThreadPage {
       // Read from the server instead.
     }
     try {
-      this.show(await readThread(params.accountId, params.threadId));
+      this.show(await readThread(params.accountId, params.threadId, params.subject));
     } catch (error) {
       const failure = MailError.from((error as Error).message);
       // Kept on the device: it reads the same offline.
@@ -99,6 +108,49 @@ export struct ThreadPage {
 
   private show(thread: MailThread): void {
     this.messages = thread.messages;
+    this.code = this.params?.mailbox === 'spam' || this.params?.mailbox === 'drafts' ? '' : thread.code ?? '';
+  }
+
+  private async readNote(): Promise<void> {
+    try {
+      this.note = await note(this.params?.accountId ?? '', this.params?.threadId ?? '');
+    } catch (_) {
+      // Writing one says what is wrong.
+    }
+  }
+
+  private async keepNote(text: string): Promise<void> {
+    const params = this.params;
+    if (params === undefined) {
+      return;
+    }
+    try {
+      this.note = await setNote(params.accountId, params.threadId, text, params.subject);
+      this.writingNote = false;
+    } catch (error) {
+      this.toast(MailError.from((error as Error).message).text);
+    }
+  }
+
+  private async openNote(): Promise<void> {
+    // Read again: one that could not be read must not be written over unseen.
+    try {
+      this.note = await note(this.params?.accountId ?? '', this.params?.threadId ?? '');
+      this.newNote = this.note;
+      this.writingNote = true;
+    } catch (error) {
+      this.toast(MailError.from((error as Error).message).text);
+    }
+  }
+
+  private async copyCode(): Promise<void> {
+    try {
+      const copied = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.code);
+      await pasteboard.getSystemPasteboard().setData(copied);
+      this.toast($r('app.string.code_copied'));
+    } catch (error) {
+      this.toast((error as Error).message);
+    }
   }
 
   private leave(change: (params: ThreadParams) => Promise<Object | void>): void {
@@ -225,8 +277,42 @@ export struct ThreadPage {
   }
 
   @Builder
+  private noteSheet() {
+    Column({ space: 12 }) {
+      Text($r('app.string.note'))
+        .fontSize(18)
+        .fontWeight(FontWeight.Bold)
+        .fontColor($r('app.color.text_primary'))
+        .width('100%')
+      Text($r('app.string.note_detail')).fontSize(13).fontColor($r('app.color.text_secondary')).width('100%')
+      TextArea({ text: $$this.newNote, placeholder: $r('app.string.note_hint') })
+        .backgroundColor($r('app.color.surface'))
+        .borderRadius(14)
+        .constraintSize({ minHeight: 120, maxHeight: 320 })
+      Row({ space: 8 }) {
+        Button($r('app.string.save')).onClick(() => {
+          this.keepNote(this.newNote);
+        })
+        if (this.note.length > 0) {
+          Button($r('app.string.delete_note'), { buttonStyle: ButtonStyleMode.TEXTUAL })
+            .fontColor($r('app.color.bad'))
+            .onClick(() => {
+              this.keepNote('');
+            })
+        }
+      }
+      .width('100%')
+    }
+    .padding({ left: 20, right: 20, top: 20, bottom: 32 })
+  }
+
+  @Builder
   private moreMenu() {
     Menu() {
+      MenuItem({ content: this.note.length > 0 ? $r('app.string.edit_note') : $r('app.string.add_note') })
+        .onClick(() => {
+          this.openNote();
+        })
       MenuItem({ content: $r('app.string.snooze') }).onClick(() => {
         this.snoozing = true;
       })
@@ -247,6 +333,10 @@ export struct ThreadPage {
         })
       }
       if (this.sender().length > 0) {
+        MenuItem({ content: $r('app.string.filter_like_this') }).onClick(() => {
+          const filter: FilterParams = { accountId: this.params?.accountId ?? '', from: this.sender() };
+          this.pages.pushPathByName('filters', filter);
+        })
         MenuItem({ content: $r('app.string.block_sender') }).onClick(() => {
           this.askToBlock();
         })
@@ -307,6 +397,36 @@ export struct ThreadPage {
           if (this.notice !== '') {
             Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%')
           }
+          if (this.note.length > 0) {
+            Text(this.note)
+              .fontSize(14)
+              .lineHeight(20)
+              .fontColor($r('app.color.text_primary'))
+              .width('100%')
+              .padding(12)
+              .borderRadius(10)
+              .backgroundColor($r('app.color.note'))
+              .onClick(() => {
+                this.openNote();
+              })
+          }
+          if (this.code.length > 0) {
+            Row({ space: 12 }) {
+              Column({ space: 2 }) {
+                Text($r('app.string.sign_in_code')).fontSize(12).fontColor($r('app.color.text_secondary'))
+                Text(this.code).fontSize(22).fontWeight(FontWeight.Bold).fontColor($r('app.color.text_primary'))
+              }
+              .alignItems(HorizontalAlign.Start)
+              .layoutWeight(1)
+              Button($r('app.string.copy_code'), { controlSize: ControlSize.SMALL }).onClick(() => {
+                this.copyCode();
+              })
+            }
+            .width('100%')
+            .padding(12)
+            .borderRadius(10)
+            .backgroundColor($r('app.color.surface'))
+          }
           if (this.loading && this.messages.length === 0) {
             LoadingProgress().width(36).color($r('app.color.accent')).margin(32)
           }
@@ -330,6 +450,10 @@ export struct ThreadPage {
     .title('')
     .menus(this.tools)
     .bindSheet($$this.snoozing, this.snoozeSheet, {
+      detents: [SheetSize.FIT_CONTENT],
+      backgroundColor: $r('app.color.background')
+    })
+    .bindSheet($$this.writingNote, this.noteSheet, {
       detents: [SheetSize.FIT_CONTENT],
       backgroundColor: $r('app.color.background')
     })
@@ -370,21 +494,9 @@ struct MessageView {
     this.saving = file.attachmentId;
     const prompt = this.getUIContext().getPromptAction();
     try {
-      const bytes = whole(await downloadAttachment(this.accountId, file.messageId, file.attachmentId));
-      const options = new picker.DocumentSaveOptions();
-      options.newFileNames = [file.name];
-      const places = await new picker.DocumentViewPicker(this.getUIContext().getHostContext()!).save(options);
-      if (places.length === 0) {
+      const bytes = await downloadAttachment(this.accountId, file.messageId, file.attachmentId);
+      if (!await saveFile(this.getUIContext().getHostContext()!, file.name, bytes)) {
         return;
-      }
-      const target = await fileIo.open(places[0], fileIo.OpenMode.WRITE_ONLY | fileIo.OpenMode.TRUNC);
-      try {
-        let written = 0;
-        while (written < bytes.byteLength) {
-          written += await fileIo.write(target.fd, bytes.slice(written));
-        }
-      } finally {
-        await fileIo.close(target);
       }
       prompt.showToast({ message: $r('app.string.saved') });
     } catch (error) {

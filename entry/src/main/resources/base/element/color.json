@@ -39,6 +39,10 @@
     {
       "name": "bad",
       "value": "#C2314F"
+    },
+    {
+      "name": "note",
+      "value": "#FFF6D6"
     }
   ]
 }

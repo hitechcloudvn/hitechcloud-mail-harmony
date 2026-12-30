@@ -19,14 +19,16 @@ same Rust mail engine as HiTechCloud Mail for
 - HTML mail in a view without scripts, and without network until you load its pictures.
 - Verified sender logos (BIMI), and S/MIME and OpenPGP signatures checked, with the certificate to look at.
 - Your own S/MIME certificate, to sign and encrypt what you send and read what is encrypted to you.
-- Writing, reply, reply all and forward with files, a signature, address suggestions, drafts, undo send and send later.
+- Several conversations changed at once; Trash and Spam emptied; Gatekeeper for people you don't know; filters; private notes.
+- Writing, reply, reply all and forward with files, a signature, address suggestions, templates, drafts, undo send and send later.
+- Sign-in codes to copy, and the settings as a file to take to another device.
 - English and Vietnamese.
 
 ## Not yet
 
 Notifications and background checks (so snoozed mail comes back, and mail to send later goes, once the
-app is open), formatting when writing (a draft formatted elsewhere is saved again as plain text), filters,
-and the rest of what the Android app has.
+app is open, and filters work when it refreshes), formatting when writing (a draft formatted elsewhere is
+saved again as plain text), and the rest of what the Android app has.
 
 ## Building
 
