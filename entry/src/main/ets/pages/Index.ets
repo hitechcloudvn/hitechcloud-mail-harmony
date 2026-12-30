@@ -1,13 +1,16 @@
 import { common } from '@kit.AbilityKit';
 import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
-import { Account, accounts, deliver, open, resumeUnsent, undoSend } from 'libhitechcloud_mail_harmony.so';
-import { Compose, Undoable } from '../mail/Compose';
+import { Account, accounts, deliver, open, parseMailto, resumeUnsent, undoSend } from 'libhitechcloud_mail_harmony.so';
+import { firstChoice, inUse } from '../mail/Accounts';
+import { Compose, MAILTO, Undoable } from '../mail/Compose';
 import { MailError } from '../mail/MailError';
 import { AddAccountPage } from './AddAccountPage';
 import { ComposePage } from './ComposePage';
 import { FilterParams, FiltersPage } from './FiltersPage';
+import { FoldersPage } from './FoldersPage';
 import { GatekeeperPage, GatekeeperParams } from './GatekeeperPage';
 import { MailboxPage } from './MailboxPage';
+import { NotesPage } from './NotesPage';
 import { AccountPage, SettingsPage } from './SettingsPage';
 import { ThreadPage, ThreadParams } from './ThreadPage';
 
@@ -20,11 +23,36 @@ struct Index {
   /** The message sent last, while it can be taken back. */
   @State private undoable: Undoable | undefined = undefined;
   @Provide('pages') private readonly pages: NavPathStack = new NavPathStack();
+  /** Several conversations are being chosen: Back ends that first. */
+  @Provide('choosing') private choosing: boolean = false;
+  @StorageLink(MAILTO) @Watch('writeTo') private mailto: string = '';
   /** Messages being taken back, that their timer must leave alone. */
   private readonly takenBack: Set<number> = new Set();
 
   aboutToAppear(): void {
     this.start();
+  }
+
+  onBackPress(): boolean {
+    if (this.choosing && this.pages.size() === 0) {
+      this.choosing = false;
+      return true;
+    }
+    return false;
+  }
+
+  /** Opens the composer for a mailto: link, once there is an account to write from. */
+  private writeTo(): void {
+    const from = firstChoice(this.accounts);
+    if (this.mailto.length === 0 || !this.ready || from === undefined) {
+      return;
+    }
+    const link = parseMailto(this.mailto);
+    this.mailto = '';
+    if (link !== null && link !== undefined) {
+      const draft: Compose = { accountId: from.id, kind: 'new', link: link };
+      this.pages.pushPathByName('compose', draft);
+    }
   }
 
   private async start(): Promise<void> {
@@ -34,7 +62,8 @@ struct Index {
       await open(context.filesDir, context.cacheDir);
       this.accounts = accounts();
       this.ready = true;
-      for (const account of this.accounts) {
+      this.writeTo();
+      for (const account of inUse(this.accounts)) {
         // Offline: refreshing sends it later.
         resumeUnsent(account.id).catch(() => {
         });
@@ -120,6 +149,7 @@ struct Index {
     } else if (name === 'compose') {
       ComposePage({
         compose: param as Compose,
+        accounts: inUse(this.accounts),
         sent: (sent: Undoable) => {
           this.hold(sent);
         }
@@ -137,8 +167,15 @@ struct Index {
         removed: () => {
           this.pages.clear();
           this.accounts = accounts();
+        },
+        changed: () => {
+          this.accounts = accounts();
         }
       })
+    } else if (name === 'folders') {
+      FoldersPage({ accountId: param as string })
+    } else if (name === 'notes') {
+      NotesPage({ accounts: inUse(this.accounts) })
     } else if (name === 'gatekeeper') {
       GatekeeperPage({ params: param as GatekeeperParams })
     } else if (name === 'filters') {
@@ -202,10 +239,11 @@ struct Index {
             welcome: true,
             added: () => {
               this.accounts = accounts();
+              this.writeTo();
             }
           })
         } else {
-          MailboxPage({ accounts: this.accounts })
+          MailboxPage({ accounts: inUse(this.accounts) })
         }
       }
       .hideTitleBar(true)

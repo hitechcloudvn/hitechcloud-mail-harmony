@@ -75,6 +75,45 @@ pub struct OutgoingMessage {
     pub kept: Vec<Attachment>,
     pub reply: Option<ReplyRef>,
     pub protection: Option<Protection>,
+    /// The address it is from: the account's own or one of its aliases. None: its own.
+    pub from: Option<String>,
+}
+
+/// Who mail from `address` is from: one of the account's aliases, or the account by its name.
+/// `None` is its bare address, as is an address that is not its own.
+fn sender(account: &ffi::Account, address: Option<&str>) -> Option<ffi::Person> {
+    let alias = address.and_then(|address| {
+        account
+            .aliases
+            .iter()
+            .find(|alias| alias.address.eq_ignore_ascii_case(address))
+    });
+    match alias {
+        Some(alias) => Some(ffi::Person {
+            name: alias.name.clone(),
+            address: alias.address.clone(),
+        }),
+        None if account.name.is_empty() => None,
+        None => Some(ffi::Person {
+            name: account.name.clone(),
+            address: account.email.clone(),
+        }),
+    }
+}
+
+/// `message` as the engine takes it, from `address`.
+fn from_address(
+    engine: &ffi::Engine,
+    account_id: &str,
+    mut message: ffi::OutgoingMessage,
+    address: Option<String>,
+) -> ffi::OutgoingMessage {
+    let account = engine
+        .accounts()
+        .into_iter()
+        .find(|account| account.id == account_id);
+    message.from = account.and_then(|account| sender(&account, address.as_deref()));
+    message
 }
 
 /// A signature's HTML as text: its lines, without its formatting.
@@ -190,6 +229,16 @@ pub struct Start {
     pub draft_id: Option<String>,
     /// None for an account with neither a certificate nor a key: then it cannot protect mail.
     pub protection: Option<Protection>,
+    /// The address it starts from; none is the account's own.
+    pub from: Option<String>,
+}
+
+/// The signature's HTML of mail from `from`. Memory only.
+#[napi]
+pub fn signature_of(account_id: String, from: Option<String>) -> Result<Option<String>> {
+    Ok(engine()?
+        .signature_for(account_id, from)
+        .map(|signature| signature.html))
 }
 
 fn default_protection(
@@ -200,24 +249,33 @@ fn default_protection(
     Ok(security.scheme.map(|_| security.protection.into()))
 }
 
-/// A new message, with the account's signature and what it asks for by default.
+/// A new message, with the account's signature, Always Bcc and what it asks for by default.
 #[napi]
 pub async fn start_message(account_id: String) -> Result<Start> {
     ask(move |engine| {
+        let account = engine
+            .accounts()
+            .into_iter()
+            .find(|account| account.id == account_id);
+        let (from, always_bcc) = account
+            .map(|account| (account.new_mail_from, account.always_bcc))
+            .unwrap_or_default();
+        let from = Some(from).filter(|from| !from.is_empty());
         Ok(Start {
             to: String::new(),
             cc: String::new(),
-            bcc: String::new(),
+            bcc: always_bcc.join(", "),
             subject: String::new(),
             body: String::new(),
             signature: engine
-                .signature_for(account_id.clone(), None)
+                .signature_for(account_id.clone(), from.clone())
                 .map(|signature| signature.html),
             quoted: None,
             kept: Vec::new(),
             reply: None,
             draft_id: None,
             protection: default_protection(engine, &account_id)?,
+            from,
         })
     })
     .await
@@ -258,6 +316,7 @@ pub async fn start_answer(
             reply: start.reply.map(ReplyRef::from),
             draft_id: None,
             protection: default_protection(engine, &account_id)?,
+            from: Some(start.from).filter(|from| !from.is_empty()),
         })
     })
     .await
@@ -295,6 +354,7 @@ pub async fn open_draft(account_id: String, thread_id: String) -> Result<Start> 
             reply: draft.reply.map(ReplyRef::from),
             draft_id: Some(draft.id),
             protection,
+            from: draft.from.map(|from| from.address),
         })
     })
     .await
@@ -307,8 +367,10 @@ pub async fn save_draft(
     draft_id: Option<String>,
     message: OutgoingMessage,
 ) -> Result<String> {
+    let from = message.from.clone();
     let message = message.try_into()?;
     ask(move |engine| {
+        let message = from_address(engine, &account_id, message, from);
         engine
             .save_draft(account_id, draft_id, message)
             .map(|saved| saved.id)
@@ -348,8 +410,10 @@ pub async fn queue_send(
     message: OutgoingMessage,
     draft_id: Option<String>,
 ) -> Result<HeldSend> {
+    let from = message.from.clone();
     let message = message.try_into()?;
     ask(move |engine| {
+        let message = from_address(engine, &account_id, message, from);
         let send = engine.queue_send(account_id, message, draft_id)?;
         let deliver_at_ms = send.deliver_at_ms();
         let mut held = held();
@@ -442,8 +506,10 @@ pub async fn schedule_send(
     draft_id: Option<String>,
     at_ms: i64,
 ) -> Result<Scheduled> {
+    let from = message.from.clone();
     let message = message.try_into()?;
     ask(move |engine| {
+        let message = from_address(engine, &account_id, message, from);
         engine
             .schedule_send(account_id, message, draft_id, at_ms)
             .map(Scheduled::from)
@@ -504,7 +570,55 @@ mod tests {
             kept: Vec::new(),
             reply: None,
             protection: None,
+            from: None,
         }
+    }
+
+    #[test]
+    fn mail_is_from_the_account_or_its_own_alias_only() {
+        let account = |name: &str| ffi::Account {
+            id: "a".into(),
+            email: "me@example.com".into(),
+            kind: ffi::AccountKind::Imap,
+            is_default: true,
+            aliases: vec![ffi::Alias {
+                address: "Sales@example.com".into(),
+                name: "Sales".into(),
+                from_gmail: false,
+                from_server: false,
+                relay: String::new(),
+                reply_to: String::new(),
+                gmail_default: false,
+                gmail_signature: false,
+                unaligned: false,
+            }],
+            fastmail: false,
+            jmap_password: false,
+            reply_to: String::new(),
+            gmail_signature: false,
+            nickname: String::new(),
+            color: None,
+            space: String::new(),
+            off: false,
+            muted: false,
+            always_bcc: Vec::new(),
+            shared_mailboxes: Vec::new(),
+            name: name.into(),
+            default_from: String::new(),
+            new_mail_from: String::new(),
+            smtp_username: None,
+        };
+        let from = |name: &str, address| {
+            sender(&account(name), address).map(|from| (from.name, from.address))
+        };
+        let own = Some(("An".to_string(), "me@example.com".to_string()));
+        assert_eq!(
+            from("An", Some("sales@example.com")),
+            Some(("Sales".to_string(), "Sales@example.com".to_string()))
+        );
+        assert_eq!(from("An", Some("boss@example.com")), own);
+        assert_eq!(from("An", None), own);
+        assert_eq!(from("", None), None);
     }
 
     #[test]

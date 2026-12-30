@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.3.0-hitechcloud.1] - 2026-12-30
+
+**For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.
+
+- Undo after marking done, moving to Trash, reporting spam or snoozing, for one conversation or several.
+- Unread, starred, with files and the last 7 days: one tap each beside the search, on their own or with what you typed.
+- How many are unread beside each mailbox and folder.
+- Folders made, renamed and deleted.
+- All your notes in one place, to search and to open their conversations from.
+- Another address to send from: aliases for each account, and a From line in the composer with the right signature.
+- For each account: a name of your own, the name others see, the one new messages are from, Always Bcc, and an account turned off without removing it.
+- How much mail an account keeps on this device, and clearing it.
+- Templates renamed.
+- An address tapped in another app or on a web page opens the composer (`mailto:`).
+- Back ends choosing several conversations, instead of leaving the app.
+
 ## [0.2.0-hitechcloud.1] - 2026-12-30
 
 **For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.

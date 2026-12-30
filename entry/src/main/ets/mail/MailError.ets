@@ -44,6 +44,8 @@ export class MailError {
         return $r('app.string.filter_too_many');
       case 'templateEmpty':
         return $r('app.string.template_empty');
+      case 'templateNameTaken':
+        return $r('app.string.template_name_taken');
       case 'templateFull':
         return $r('app.string.template_full');
       default:

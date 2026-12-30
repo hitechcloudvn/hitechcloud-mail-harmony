@@ -1,4 +1,4 @@
-import { deleteTemplate, saveTemplate, Template, templateExists, templates } from 'libhitechcloud_mail_harmony.so';
+import { deleteTemplate, renameTemplate, saveTemplate, Template, templateExists, templates } from 'libhitechcloud_mail_harmony.so';
 import { MailError } from '../mail/MailError';
 
 /** Messages saved to start others from: one put into what is being written, or that saved as one. */
@@ -10,6 +10,9 @@ export struct TemplatesSheet {
   };
   @State private templates: Template[] = [];
   @State private name: string = '';
+  /** The template being renamed, and what to. */
+  @State private renaming: string = '';
+  @State private newName: string = '';
   @State private notice: ResourceStr = '';
 
   aboutToAppear(): void {
@@ -63,6 +66,21 @@ export struct TemplatesSheet {
     });
   }
 
+  @Builder
+  private templateMenu(template: Template) {
+    Menu() {
+      MenuItem({ content: $r('app.string.rename') }).onClick(() => {
+        this.newName = template.name;
+        this.renaming = template.id;
+      })
+      MenuItem({ content: $r('app.string.delete') }).onClick(() => {
+        this.ask($r('app.string.template_delete', template.name), $r('app.string.delete'), () => {
+          this.run(() => deleteTemplate(template.id));
+        });
+      })
+    }
+  }
+
   build() {
     Scroll() {
       Column({ space: 4 }) {
@@ -93,20 +111,29 @@ export struct TemplatesSheet {
               this.chose(template);
             })
             Button({ type: ButtonType.Circle }) {
-              Image($r('app.media.trash_can')).width(20).height(20).fillColor($r('app.color.text_secondary'))
+              Image($r('app.media.more')).width(20).height(20).fillColor($r('app.color.text_secondary'))
             }
             .width(40)
             .height(40)
             .backgroundColor(Color.Transparent)
-            .accessibilityText($r('app.string.delete'))
-            .onClick(() => {
-              this.ask($r('app.string.template_delete', template.name), $r('app.string.delete'), () => {
-                this.run(() => deleteTemplate(template.id));
-              });
-            })
+            .accessibilityText($r('app.string.more'))
+            .bindMenu(this.templateMenu(template))
           }
           .width('100%')
           .padding({ left: 20, right: 12, top: 8, bottom: 8 })
+          if (this.renaming === template.id) {
+            Row({ space: 8 }) {
+              TextInput({ text: $$this.newName }).layoutWeight(1)
+              Button($r('app.string.save')).enabled(this.newName.trim().length > 0).onClick(() => {
+                this.run(async () => {
+                  await renameTemplate(template.id, this.newName);
+                  this.renaming = '';
+                });
+              })
+            }
+            .width('100%')
+            .padding({ left: 20, right: 20, bottom: 8 })
+          }
         }, (template: Template) => JSON.stringify(template))
         if (this.body.trim().length > 0) {
           Text($r('app.string.save_as_template')).fontSize(13).fontColor($r('app.color.text_secondary'))

@@ -4,6 +4,7 @@
 //! Every call that reads the disk or the network runs on its own thread and gives a promise,
 //! so the interface never waits. A failure rejects with `kind: words to show` (`failure`).
 
+pub mod accounts;
 #[cfg(target_env = "ohos")]
 mod asset;
 pub mod compose;

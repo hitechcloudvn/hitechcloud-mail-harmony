@@ -1,4 +1,7 @@
-import { OutgoingFile, Start } from 'libhitechcloud_mail_harmony.so';
+import { Mailto, OutgoingFile, Start } from 'libhitechcloud_mail_harmony.so';
+
+/** Where EntryAbility puts a mailto: link the app was opened with. */
+export const MAILTO = 'mailto';
 
 /** What the composer opens for. */
 export interface Compose {
@@ -13,6 +16,8 @@ export interface Compose {
   /** For 'again': as it was. */
   written?: Start;
   files?: OutgoingFile[];
+  /** For 'new': what a mailto: link fills in. */
+  link?: Mailto;
   /** Why it is back. */
   notice?: ResourceStr;
   /** The composer was left, however. */

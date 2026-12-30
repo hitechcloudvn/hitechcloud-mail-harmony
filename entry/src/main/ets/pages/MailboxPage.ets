@@ -10,6 +10,8 @@ import {
   emptyBin,
   gatekeeperWaiting,
   loadMore,
+  MailboxCount,
+  mailboxCounts,
   MailboxEntry,
   mailboxes,
   refreshMailbox,
@@ -19,10 +21,14 @@ import {
   ThreadRow,
   unsnooze
 } from 'libhitechcloud_mail_harmony.so';
+import { accountName, firstChoice } from '../mail/Accounts';
+import { longDate } from '../mail/Dates';
 import { MailError } from '../mail/MailError';
 import { mailboxName } from '../mail/Names';
 import { Compose } from '../mail/Compose';
+import { asks, SEARCH_WORDS, SearchWord, toggled } from '../mail/SearchWords';
 import { snoozeChoices } from '../mail/Snoozes';
+import { Undo, undoOf, undoOne } from '../mail/Undo';
 import { TimeChoice, TimeSheet } from '../views/TimeSheet';
 import { RowState, ThreadRowView } from '../views/ThreadRowView';
 import { GatekeeperParams } from './GatekeeperPage';
@@ -33,6 +39,8 @@ const INBOX: MailboxEntry = { mailbox: 'inbox' };
 const ALL = '';
 /** How many more of each account's threads a page of ALL has. */
 const PAGE = 50;
+/** How long a change can be undone from the bar, in ms. */
+const UNDO_TIME = 7000;
 
 @Component
 export struct MailboxPage {
@@ -50,12 +58,17 @@ export struct MailboxPage {
   @State private query: string = '';
   /** The thread a time is being chosen for. */
   @State private snoozing: boolean = false;
-  /** Several threads are being chosen, and how many are. */
-  @State private selecting: boolean = false;
+  /** Several threads are being chosen (Back ends it), and how many are. */
+  @Consume('choosing') @Watch('choosingChanged') private selecting: boolean;
   @State private chosen: number = 0;
   /** How many people Gatekeeper holds back from this inbox. */
   @State private waiting: number = 0;
   @State private emptying: boolean = false;
+  /** The number beside each mailbox, by its name. */
+  @State private counts: Map<string, number> = new Map();
+  /** The last change, while it can be undone. */
+  @State private undo: Undo | undefined = undefined;
+  private undoTimer: number = -1;
   private toSnooze: RowState | undefined = undefined;
   private nextPage: string | undefined = undefined;
   /** How many of each account's threads ALL lists. */
@@ -78,7 +91,79 @@ export struct MailboxPage {
       this.accounts.some((one: Account) => one.id === this.accountId);
     if (this.accounts.length > 0 && !there) {
       this.show(this.accounts[0].id, INBOX);
+    } else if (this.accountId === ALL && this.accounts.length > 0) {
+      const ids = this.accounts.map((one: Account) => one.id);
+      if (this.rows.some((row: RowState) => !ids.includes(row.accountId))) {
+        this.rows = this.rows.filter((row: RowState) => ids.includes(row.accountId));
+        this.refresh();
+      }
     }
+  }
+
+  private choosingChanged(): void {
+    if (!this.selecting) {
+      this.stopChoosing();
+    }
+  }
+
+  /** The numbers in the menu: as last counted, then counted again. */
+  private async count(look: boolean): Promise<void> {
+    const accountId = this.accountId;
+    if (accountId === ALL) {
+      return;
+    }
+    try {
+      const counts = await mailboxCounts(accountId, look);
+      if (accountId === this.accountId) {
+        this.counts = new Map(counts.map((one: MailboxCount): [string, number] => [one.mailbox, one.count]));
+      }
+    } catch (_) {
+      // Those shown stay.
+    }
+  }
+
+  private openMenu(): void {
+    this.menu = true;
+    this.count(false).then(() => this.count(true));
+  }
+
+  private hideUndo(): void {
+    clearTimeout(this.undoTimer);
+    this.undo = undefined;
+  }
+
+  /** Offers `undo` for a while. It waits for `change` first, which may still be under way. */
+  private offer(undo: Undo | undefined, change: Promise<Object | void>): void {
+    this.hideUndo();
+    if (undo === undefined) {
+      return;
+    }
+    const offered: Undo = {
+      words: undo.words,
+      change: async () => {
+        await change;
+        await undo.change();
+      }
+    };
+    this.undo = offered;
+    this.undoTimer = setTimeout(() => {
+      if (this.undo === offered) {
+        this.undo = undefined;
+      }
+    }, UNDO_TIME);
+  }
+
+  private async takeBack(undo: Undo): Promise<void> {
+    this.hideUndo();
+    try {
+      await undo.change();
+    } catch (error) {
+      this.toast(MailError.from((error as Error).message).text);
+    }
+    // As the server has them, once a refresh under way is done with.
+    this.refreshingFor = 0;
+    this.showing += 1;
+    this.refresh();
   }
 
   private async show(accountId: string, entry: MailboxEntry): Promise<void> {
@@ -86,6 +171,7 @@ export struct MailboxPage {
     const showing = this.showing;
     if (accountId !== this.accountId) {
       this.entries = [];
+      this.counts = new Map();
     }
     this.accountId = accountId;
     this.entry = entry;
@@ -201,7 +287,7 @@ export struct MailboxPage {
     });
     let failure: ResourceStr = '';
     let failed = 0;
-    await Promise.all(Array.from(ids.keys()).map(async (id: string) => {
+    const change = Promise.all(Array.from(ids.keys()).map(async (id: string) => {
       const threads = ids.get(id) ?? [];
       try {
         failed += (await applyMany(id, threads, action)).length;
@@ -210,7 +296,12 @@ export struct MailboxPage {
         failure = MailError.from((error as Error).message).text;
       }
     }));
+    if (leaves) {
+      this.offer(undoOf(ids, action), change);
+    }
+    await change;
     if (failed > 0) {
+      this.hideUndo();
       this.toast(failure !== '' ? failure : $r('app.string.some_not_changed', failed));
       // As the server has them.
       if (showing === this.showing) {
@@ -408,7 +499,7 @@ export struct MailboxPage {
   }
 
   /** Takes the row away at once, and puts it back if the change was refused. */
-  private async leave(row: RowState, change: () => Promise<Object | void>): Promise<void> {
+  private async leave(row: RowState, change: () => Promise<Object | void>, undo?: Undo): Promise<void> {
     // Found again: refreshing meanwhile (the thread was open) made another row of it.
     const at = this.rows.findIndex((one: RowState) => one.is(row));
     const showing = this.showing;
@@ -416,9 +507,12 @@ export struct MailboxPage {
       this.choose(this.rows[at], false);
       this.rows.splice(at, 1);
     }
+    const changed = change();
+    this.offer(undo, changed);
     try {
-      await change();
+      await changed;
     } catch (error) {
+      this.hideUndo();
       if (at >= 0 && showing === this.showing && !this.rows.some((one: RowState) => one.is(row))) {
         this.rows.splice(Math.min(at, this.rows.length), 0, row);
       }
@@ -427,11 +521,14 @@ export struct MailboxPage {
   }
 
   private act(row: RowState, action: string): void {
-    this.leave(row, () => apply(row.accountId, row.id, action));
+    this.leave(row, () => apply(row.accountId, row.id, action), undoOne(row.accountId, row.id, action));
   }
 
   private snooze(row: RowState, choice: TimeChoice): void {
-    this.leave(row, () => snooze(row.accountId, row.id, choice.atMs, choice.onlyIfNoReply));
+    this.leave(row, () => snooze(row.accountId, row.id, choice.atMs, choice.onlyIfNoReply), {
+      words: $r('app.string.did_snooze', longDate(choice.atMs)),
+      change: () => unsnooze(row.accountId, row.id)
+    });
   }
 
   private unsnooze(row: RowState): void {
@@ -495,8 +592,8 @@ export struct MailboxPage {
         const shown = this.rows.find((one: RowState) => one.is(row)) ?? row;
         shown.unread = false;
       },
-      leave: (change: () => Promise<Object | void>) => {
-        this.leave(row, change);
+      leave: (change: () => Promise<Object | void>, undo?: Undo) => {
+        this.leave(row, change, undo);
       },
       markUnread: () => {
         this.markRead(this.rows.find((one: RowState) => one.is(row)) ?? row, false);
@@ -505,8 +602,53 @@ export struct MailboxPage {
     this.pages.pushPathByName('thread', params);
   }
 
-  private email(id: string): string {
-    return this.accounts.find((one: Account) => one.id === id)?.email ?? '';
+  private named(id: string): string {
+    return accountName(this.accounts.find((one: Account) => one.id === id));
+  }
+
+  /** What was just done, with the way back. */
+  @Builder
+  private undoBar(undo: Undo) {
+    Row({ space: 12 }) {
+      Text(undo.words).fontSize(15).fontColor(Color.White).maxLines(2).layoutWeight(1)
+      Button($r('app.string.undo'), { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
+        .fontColor('#B9AEFF')
+        .fontSize(15)
+        .onClick(() => {
+          this.takeBack(undo);
+        })
+    }
+    .width('90%')
+    .padding({ left: 16, right: 8, top: 8, bottom: 8 })
+    .margin({ bottom: 92 })
+    .constraintSize({ maxWidth: 480 })
+    .borderRadius(14)
+    .backgroundColor('#F0231F33')
+  }
+
+  /** Common searches, each one tap: they add up, and narrow what is typed. */
+  @Builder
+  private searchWords() {
+    Scroll() {
+      Row({ space: 8 }) {
+        ForEach(SEARCH_WORDS, (one: SearchWord) => {
+          Text(one.name)
+            .fontSize(13)
+            .fontColor(asks(this.query, one.word) ? Color.White : $r('app.color.text_primary'))
+            .padding({ left: 14, right: 14, top: 8, bottom: 8 })
+            .borderRadius(18)
+            .backgroundColor(asks(this.query, one.word) ? $r('app.color.accent') : $r('app.color.surface'))
+            .onClick(() => {
+              this.find(toggled(this.query, one.word, this.entry.mailbox === 'inbox'));
+            })
+        }, (one: SearchWord) => `${one.word} ${asks(this.query, one.word)}`)
+      }
+      .padding({ left: 16, right: 16, top: 4, bottom: 6 })
+    }
+    .scrollable(ScrollDirection.Horizontal)
+    .scrollBar(BarState.Off)
+    .align(Alignment.Start)
+    .width('100%')
   }
 
   @Builder
@@ -690,16 +832,25 @@ export struct MailboxPage {
   }
 
   @Builder
-  private menuRow(text: ResourceStr, chosen: boolean, chose: () => void) {
-    Text(text)
-      .fontSize(16)
-      .fontColor(chosen ? $r('app.color.accent') : $r('app.color.text_primary'))
-      .fontWeight(chosen ? FontWeight.Medium : FontWeight.Regular)
-      .maxLines(1)
-      .textOverflow({ overflow: TextOverflow.Ellipsis })
-      .width('100%')
-      .padding({ left: 20, right: 20, top: 12, bottom: 12 })
-      .onClick(chose)
+  private menuRow(text: ResourceStr, chosen: boolean, count: number, chose: () => void) {
+    Row({ space: 8 }) {
+      Text(text)
+        .fontSize(16)
+        .fontColor(chosen ? $r('app.color.accent') : $r('app.color.text_primary'))
+        .fontWeight(chosen ? FontWeight.Medium : FontWeight.Regular)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .layoutWeight(1)
+      if (count > 0) {
+        Text(count > 999 ? '999+' : `${count}`)
+          .fontSize(13)
+          .fontColor(chosen ? $r('app.color.accent') : $r('app.color.text_secondary'))
+      }
+    }
+    .width('100%')
+    .padding({ left: 20, right: 20, top: 12, bottom: 12 })
+    .accessibilityGroup(true)
+    .onClick(chose)
   }
 
   @Builder
@@ -717,33 +868,37 @@ export struct MailboxPage {
       Column() {
         this.heading($r('app.string.accounts'))
         if (this.accounts.length > 1) {
-          this.menuRow($r('app.string.all_inboxes'), this.accountId === ALL, () => {
+          this.menuRow($r('app.string.all_inboxes'), this.accountId === ALL, 0, () => {
             this.menu = false;
             this.show(ALL, INBOX);
           })
         }
         ForEach(this.accounts, (one: Account) => {
-          this.menuRow(one.email, one.id === this.accountId, () => {
+          this.menuRow(accountName(one), one.id === this.accountId, 0, () => {
             this.menu = false;
             this.show(one.id, INBOX);
           })
-        }, (one: Account) => one.id)
-        this.menuRow($r('app.string.add_account'), false, () => {
+        }, (one: Account) => `${one.id} ${accountName(one)}`)
+        this.menuRow($r('app.string.add_account'), false, 0, () => {
           this.menu = false;
           this.pages.pushPathByName('addAccount', undefined);
         })
-        this.menuRow($r('app.string.settings'), false, () => {
+        this.menuRow($r('app.string.notes'), false, 0, () => {
+          this.menu = false;
+          this.pages.pushPathByName('notes', undefined);
+        })
+        this.menuRow($r('app.string.settings'), false, 0, () => {
           this.menu = false;
           this.pages.pushPathByName('settings', undefined);
         })
         if (this.accountId !== ALL) {
           this.heading($r('app.string.mailboxes'))
           ForEach(this.entries.length > 0 ? this.entries : [INBOX], (one: MailboxEntry) => {
-            this.menuRow(mailboxName(one), one.mailbox === this.entry.mailbox, () => {
+            this.menuRow(mailboxName(one), one.mailbox === this.entry.mailbox, this.counts.get(one.mailbox) ?? 0, () => {
               this.menu = false;
               this.show(this.accountId, one);
             })
-          }, (one: MailboxEntry) => `${one.mailbox} ${one.name ?? ''}`)
+          }, (one: MailboxEntry) => `${one.mailbox} ${one.name ?? ''} ${this.counts.get(one.mailbox) ?? 0}`)
         }
       }
       .padding({ bottom: 32 })
@@ -765,7 +920,7 @@ export struct MailboxPage {
           .backgroundColor(Color.Transparent)
           .accessibilityText($r('app.string.mailboxes'))
           .onClick(() => {
-            this.menu = true;
+            this.openMenu();
           })
           .bindSheet($$this.menu, this.sheet, {
             detents: [SheetSize.MEDIUM, SheetSize.LARGE],
@@ -778,7 +933,7 @@ export struct MailboxPage {
               .fontColor($r('app.color.text_primary'))
               .maxLines(1)
             if (this.accountId !== ALL) {
-              Text(this.email(this.accountId))
+              Text(this.named(this.accountId))
                 .fontSize(12)
                 .fontColor($r('app.color.text_secondary'))
                 .maxLines(1)
@@ -802,6 +957,9 @@ export struct MailboxPage {
                 this.find('');
               }
             })
+          if (this.entry.mailbox === 'inbox' || this.query.length > 0) {
+            this.searchWords()
+          }
         }
         if (this.notice !== '') {
           Text(this.notice).fontSize(14).fontColor($r('app.color.bad')).width('100%').padding({ left: 16, right: 16, top: 8 })
@@ -838,7 +996,7 @@ export struct MailboxPage {
               ListItem() {
                 ThreadRowView({
                   row: row,
-                  account: this.accountId === ALL ? this.email(row.accountId) : '',
+                  account: this.accountId === ALL ? this.named(row.accountId) : '',
                   selecting: this.selecting
                 })
               }
@@ -900,10 +1058,17 @@ export struct MailboxPage {
       .accessibilityText($r('app.string.new_message'))
       .onClick(() => {
         const from = this.accountId !== ALL ? this.accountId :
-          (this.accounts.find((one: Account) => one.isDefault) ?? this.accounts[0]).id;
+          (firstChoice(this.accounts) ?? this.accounts[0]).id;
         const draft: Compose = { accountId: from, kind: 'new' };
         this.pages.pushPathByName('compose', draft);
       })
+      if (this.undo !== undefined) {
+        Column() {
+          this.undoBar(this.undo)
+        }
+        .width('100%')
+        .hitTestBehavior(HitTestMode.Transparent)
+      }
     }
     .width('100%')
     .height('100%')

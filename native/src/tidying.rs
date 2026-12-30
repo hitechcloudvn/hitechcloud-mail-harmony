@@ -322,6 +322,7 @@ fn template_failure(error: ffi::TemplateError) -> Error {
         ffi::TemplateError::TooLarge | ffi::TemplateError::NoRoom | ffi::TemplateError::Full => {
             "templateFull"
         }
+        ffi::TemplateError::NameTaken => "templateNameTaken",
         _ => "failed",
     };
     Error::from_reason(format!("{kind}: {error}"))
@@ -365,6 +366,13 @@ pub async fn save_template(
             .map_err(template_failure)
     })
     .await
+}
+
+/// Renames a template; one of another's name is an error. Disk.
+#[napi]
+pub async fn rename_template(id: String, name: String) -> Result<()> {
+    let engine = crate::engine()?.clone();
+    crate::on_a_thread(move || engine.rename_template(id, name).map_err(template_failure)).await
 }
 
 #[napi]

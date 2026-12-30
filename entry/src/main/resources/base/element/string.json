@@ -995,6 +995,186 @@
     {
       "name": "selected",
       "value": "Selected"
+    },
+    {
+      "name": "did_done",
+      "value": "Marked done"
+    },
+    {
+      "name": "did_done_many",
+      "value": "%d marked done"
+    },
+    {
+      "name": "did_trash",
+      "value": "Moved to Trash"
+    },
+    {
+      "name": "did_trash_many",
+      "value": "%d moved to Trash"
+    },
+    {
+      "name": "did_spam",
+      "value": "Reported as spam"
+    },
+    {
+      "name": "did_spam_many",
+      "value": "%d reported as spam"
+    },
+    {
+      "name": "did_put_back",
+      "value": "Moved to the inbox"
+    },
+    {
+      "name": "did_snooze",
+      "value": "Snoozed until %s"
+    },
+    {
+      "name": "unread",
+      "value": "Unread"
+    },
+    {
+      "name": "with_files",
+      "value": "With files"
+    },
+    {
+      "name": "this_week",
+      "value": "Last 7 days"
+    },
+    {
+      "name": "folders",
+      "value": "Folders"
+    },
+    {
+      "name": "new_folder",
+      "value": "New folder"
+    },
+    {
+      "name": "folder_name",
+      "value": "Name"
+    },
+    {
+      "name": "create",
+      "value": "Create"
+    },
+    {
+      "name": "folder_hint",
+      "value": "Parent/Child makes a folder inside another."
+    },
+    {
+      "name": "rename",
+      "value": "Rename"
+    },
+    {
+      "name": "delete_folder",
+      "value": "Delete “%s”?"
+    },
+    {
+      "name": "delete_folder_detail",
+      "value": "The folder is deleted on the server. Its mail is kept."
+    },
+    {
+      "name": "notes",
+      "value": "Notes"
+    },
+    {
+      "name": "search_notes",
+      "value": "Search notes"
+    },
+    {
+      "name": "no_notes",
+      "value": "No notes yet. Write one from a conversation’s menu."
+    },
+    {
+      "name": "account",
+      "value": "Account"
+    },
+    {
+      "name": "account_on",
+      "value": "Use this account"
+    },
+    {
+      "name": "account_on_detail",
+      "value": "Off, it stays here but is not checked, listed or sent from."
+    },
+    {
+      "name": "last_account",
+      "value": "One account has to stay on."
+    },
+    {
+      "name": "make_default",
+      "value": "Use for new messages"
+    },
+    {
+      "name": "is_default",
+      "value": "New messages are from this account."
+    },
+    {
+      "name": "default_account",
+      "value": "Default"
+    },
+    {
+      "name": "nickname",
+      "value": "Name in this app"
+    },
+    {
+      "name": "your_name",
+      "value": "Your name, as others see it"
+    },
+    {
+      "name": "other_addresses",
+      "value": "Other addresses to send from"
+    },
+    {
+      "name": "read_from_gmail",
+      "value": "Read from Gmail"
+    },
+    {
+      "name": "alias_address",
+      "value": "Address"
+    },
+    {
+      "name": "add",
+      "value": "Add"
+    },
+    {
+      "name": "alias_detail",
+      "value": "Your mail server has to allow sending from it."
+    },
+    {
+      "name": "always_bcc",
+      "value": "Always Bcc"
+    },
+    {
+      "name": "always_bcc_hint",
+      "value": "Addresses, with commas between"
+    },
+    {
+      "name": "on_this_device",
+      "value": "Mail kept on this device"
+    },
+    {
+      "name": "clear",
+      "value": "Clear"
+    },
+    {
+      "name": "clear_mail",
+      "value": "Clear the mail kept here?"
+    },
+    {
+      "name": "clear_mail_detail",
+      "value": "It stays on the server and is read again when you open it."
+    },
+    {
+      "name": "template_name_taken",
+      "value": "Another template has that name."
+    },
+    {
+      "name": "from",
+      "value": "From"
+    },
+    {
+      "name": "no_own_folders",
+      "value": "No folders yet."
     }
   ]
 }

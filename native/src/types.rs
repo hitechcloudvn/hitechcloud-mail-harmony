@@ -5,33 +5,41 @@ use napi_derive_ohos::napi;
 use napi_ohos::bindgen_prelude::Uint8Array;
 use napi_ohos::{Error, Result};
 
+use crate::accounts::Alias;
+
 #[napi(object)]
 pub struct Account {
     pub id: String,
     pub email: String,
-    pub name: String,
+    /// What the user calls it; empty shows the address.
+    pub nickname: String,
+    /// The name its mail goes out with (Gmail uses its own).
+    pub sender_name: String,
     pub is_default: bool,
     /// `google` or `microsoft` when it signs in on the provider's page, else none.
     pub provider: Option<String>,
+    /// Turned off: kept, but not checked, listed or sent from.
+    pub off: bool,
+    pub aliases: Vec<Alias>,
+    pub always_bcc: Vec<String>,
 }
 
 impl From<ffi::Account> for Account {
     fn from(account: ffi::Account) -> Self {
-        let name = if account.nickname.is_empty() {
-            account.name
-        } else {
-            account.nickname
-        };
         Account {
             id: account.id,
             email: account.email,
-            name,
+            nickname: account.nickname,
+            sender_name: account.name,
             is_default: account.is_default,
             provider: match account.kind {
                 ffi::AccountKind::Gmail => Some("google".into()),
                 ffi::AccountKind::Microsoft => Some("microsoft".into()),
                 _ => None,
             },
+            off: account.off,
+            aliases: account.aliases.into_iter().map(Alias::from).collect(),
+            always_bcc: account.always_bcc,
         }
     }
 }
@@ -207,20 +215,32 @@ pub fn authenticity_named(name: &str) -> ffi::Authenticity {
     }
 }
 
+const ACTIONS: [(&str, ffi::ThreadAction); 10] = [
+    ("done", ffi::ThreadAction::Done),
+    ("moveToInbox", ffi::ThreadAction::MoveToInbox),
+    ("trash", ffi::ThreadAction::Trash),
+    ("untrash", ffi::ThreadAction::Untrash),
+    ("star", ffi::ThreadAction::Star),
+    ("unstar", ffi::ThreadAction::Unstar),
+    ("markRead", ffi::ThreadAction::MarkRead),
+    ("markUnread", ffi::ThreadAction::MarkUnread),
+    ("spam", ffi::ThreadAction::Spam),
+    ("notSpam", ffi::ThreadAction::NotSpam),
+];
+
 pub fn action_named(name: &str) -> Result<ffi::ThreadAction> {
-    Ok(match name {
-        "done" => ffi::ThreadAction::Done,
-        "moveToInbox" => ffi::ThreadAction::MoveToInbox,
-        "trash" => ffi::ThreadAction::Trash,
-        "untrash" => ffi::ThreadAction::Untrash,
-        "star" => ffi::ThreadAction::Star,
-        "unstar" => ffi::ThreadAction::Unstar,
-        "markRead" => ffi::ThreadAction::MarkRead,
-        "markUnread" => ffi::ThreadAction::MarkUnread,
-        "spam" => ffi::ThreadAction::Spam,
-        "notSpam" => ffi::ThreadAction::NotSpam,
-        _ => return Err(Error::from_reason("invalid: There is no such action.")),
-    })
+    ACTIONS
+        .into_iter()
+        .find(|(known, _)| *known == name)
+        .map(|(_, action)| action)
+        .ok_or_else(|| Error::from_reason("invalid: There is no such action."))
+}
+
+pub fn action_name(action: ffi::ThreadAction) -> Option<String> {
+    ACTIONS
+        .iter()
+        .find(|(_, known)| *known == action)
+        .map(|(name, _)| (*name).into())
 }
 
 #[napi(object)]
