@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prints a version's section of CHANGELOG.md: the notes of its release.
 
-    scripts/release-notes.py 0.1.0-hitechcloud.1
+    scripts/release-notes.py 1.1.0
 """
 import re
 import sys

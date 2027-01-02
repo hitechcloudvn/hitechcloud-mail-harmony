@@ -22,6 +22,10 @@ Bài trình bày đầy đủ: [PowerPoint](hitechcloud-mail-harmony-day-du-vi.p
 
 <img src="images/features-vi.png" alt="Gộp mọi hộp thư đến; Tạm ẩn và nhắc lại; S/MIME và OpenPGP; Xem HTML an toàn; Soạn thư; Người gác cổng, bộ lọc">
 
+Mới trong 1.1.0: mức quan trọng cao, hộp Chờ trả lời có giờ nhắc, tải hình ảnh cho riêng từng người gửi, huỷ đăng ký bằng một lần bấm, thêm nút tìm nhanh.
+
+Các hình và tệp trình bày trên trang này làm cho bản 0.5.0 trở về trước, nên chưa có những phần đó.
+
 ## Các lớp ghép với nhau
 
 <img src="images/flow-vi.png" alt="Trang ArkUI → Mô-đun native → Lõi Rust → Nhà cung cấp thư">
@@ -34,10 +38,11 @@ Bài trình bày đầy đủ: [PowerPoint](hitechcloud-mail-harmony-day-du-vi.p
 | native/ | Mô-đun Rust bọc lõi thư |
 | scripts/ | Dựng mô-đun native và gói HAP |
 | docs/development.md | Công cụ cần có và cách dựng |
+| docs/vi/TRIEN-KHAI.md | Dựng trên Linux, ký, cài bằng hdc, nộp AppGallery |
 
 ## Dành cho lập trình viên
 
-1. Đọc docs/development.md và cài bộ công cụ HarmonyOS
+1. Đọc [Triển khai](../vi/TRIEN-KHAI.md) và cài bộ công cụ HarmonyOS
 2. Dựng mô-đun native, sau đó dựng HAP
 3. Ký bằng tài khoản nhà phát triển Huawei
 4. Chạy trên máy HarmonyOS 5 và báo lại kết quả

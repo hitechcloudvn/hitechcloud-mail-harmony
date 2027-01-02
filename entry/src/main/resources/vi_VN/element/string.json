@@ -1227,6 +1227,50 @@
     {
       "name": "group_close",
       "value": "Đang mở"
+    },
+    {
+      "name": "reminders",
+      "value": "Chờ trả lời"
+    },
+    {
+      "name": "until_time",
+      "value": "Đến %s"
+    },
+    {
+      "name": "high_importance",
+      "value": "Mức quan trọng cao"
+    },
+    {
+      "name": "this_month",
+      "value": "30 ngày qua"
+    },
+    {
+      "name": "over_a_year",
+      "value": "Cũ hơn một năm"
+    },
+    {
+      "name": "large_mail",
+      "value": "Trên 5 MB"
+    },
+    {
+      "name": "pictures_always",
+      "value": "Luôn tải từ…"
+    },
+    {
+      "name": "pictures_everyone",
+      "value": "Mọi người ở %s"
+    },
+    {
+      "name": "pictures_from",
+      "value": "Luôn tải hình ảnh từ"
+    },
+    {
+      "name": "unsubscribe_detail",
+      "value": "Ứng dụng yêu cầu danh sách gửi thư này (%s) ngừng gửi. Họ sẽ biết bạn đã đọc thư."
+    },
+    {
+      "name": "list_left",
+      "value": "Danh sách đã nhận yêu cầu của bạn."
     }
   ]
 }

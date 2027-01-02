@@ -77,6 +77,8 @@ pub struct OutgoingMessage {
     pub protection: Option<Protection>,
     /// The address it is from: the account's own or one of its aliases. None: its own.
     pub from: Option<String>,
+    /// Of high importance, which the recipient's app marks.
+    pub urgent: bool,
 }
 
 /// Who mail from `address` is from: one of the account's aliases, or the account by its name.
@@ -210,6 +212,7 @@ impl TryFrom<OutgoingMessage> for ffi::OutgoingMessage {
                     })
                 })
                 .transpose()?,
+            urgent: message.urgent,
         })
     }
 }
@@ -231,6 +234,8 @@ pub struct Start {
     pub protection: Option<Protection>,
     /// The address it starts from; none is the account's own.
     pub from: Option<String>,
+    /// A draft saved as of high importance.
+    pub urgent: bool,
 }
 
 /// The signature's HTML of mail from `from`. Memory only.
@@ -276,6 +281,7 @@ pub async fn start_message(account_id: String) -> Result<Start> {
             draft_id: None,
             protection: default_protection(engine, &account_id)?,
             from,
+            urgent: false,
         })
     })
     .await
@@ -317,6 +323,7 @@ pub async fn start_answer(
             draft_id: None,
             protection: default_protection(engine, &account_id)?,
             from: Some(start.from).filter(|from| !from.is_empty()),
+            urgent: false,
         })
     })
     .await
@@ -355,6 +362,7 @@ pub async fn open_draft(account_id: String, thread_id: String) -> Result<Start> 
             draft_id: Some(draft.id),
             protection,
             from: draft.from.map(|from| from.address),
+            urgent: draft.urgent,
         })
     })
     .await
@@ -571,7 +579,22 @@ mod tests {
             reply: None,
             protection: None,
             from: None,
+            urgent: false,
         }
+    }
+
+    #[test]
+    fn high_importance_goes_with_the_message_only_when_asked() {
+        let sent = |urgent| {
+            ffi::OutgoingMessage::try_from(OutgoingMessage {
+                urgent,
+                ..message("x")
+            })
+            .unwrap()
+            .urgent
+        };
+        assert!(sent(true));
+        assert!(!sent(false));
     }
 
     #[test]

@@ -4,6 +4,7 @@ import {
   blockSender,
   cachedThread,
   downloadAttachment,
+  leaveList,
   MailboxEntry,
   mailboxes,
   MailThread,
@@ -257,7 +258,42 @@ export struct ThreadPage {
     return link !== undefined && opensOutside(link) ? link : undefined;
   }
 
+  /** Asks the list itself where it takes that, else opens its page. */
   private unsubscribe(link: string): void {
+    if (!this.latest().oneClick) {
+      this.openUnsubscribe(link);
+      return;
+    }
+    this.getUIContext().showAlertDialog({
+      title: $r('app.string.unsubscribe'),
+      message: $r('app.string.unsubscribe_detail', this.sender()),
+      primaryButton: {
+        value: $r('app.string.cancel'), action: () => {
+        }
+      },
+      secondaryButton: {
+        value: $r('app.string.unsubscribe'),
+        action: () => {
+          this.askList(link);
+        }
+      }
+    });
+  }
+
+  private async askList(link: string): Promise<void> {
+    try {
+      if (await leaveList(link)) {
+        this.toast($r('app.string.list_left'));
+      } else {
+        // It did not take the request: its page may.
+        this.openUnsubscribe(link);
+      }
+    } catch (error) {
+      this.toast(MailError.from((error as Error).message).text);
+    }
+  }
+
+  private openUnsubscribe(link: string): void {
     (this.getUIContext().getHostContext() as common.UIAbilityContext).openLink(link).catch(() => {
       this.toast($r('app.string.link_failed'));
     });
@@ -686,7 +722,11 @@ struct MessageView {
           SecurityView({ security: this.message.security })
         }
         if (this.message.html !== undefined && this.message.html.length > 0) {
-          HtmlView({ html: this.message.html })
+          HtmlView({
+            html: this.message.html,
+            address: this.message.from.address,
+            authenticity: this.message.authenticity
+          })
         } else {
           Text(this.message.text)
             .fontSize(16)

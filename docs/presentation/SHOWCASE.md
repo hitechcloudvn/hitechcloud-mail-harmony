@@ -22,6 +22,10 @@ In Vietnamese: [full deck, PowerPoint](hitechcloud-mail-harmony-day-du-vi.pptx) 
 
 <img src="images/features-en.png" alt="One list for all inboxes; Snooze and reminders; S/MIME and OpenPGP; Safe HTML view; Writing; Gatekeeper and filters">
 
+New in 1.1.0: high importance, a Reminders mailbox with the time of each, pictures allowed for one sender at a time, one-press unsubscribe, and more search buttons.
+
+The pictures and decks on this page were made for 0.5.0 or earlier, so they do not show these yet.
+
 ## How the layers fit
 
 <img src="images/flow-en.png" alt="ArkUI pages → Native module → Rust engine → Your provider">
@@ -34,6 +38,7 @@ In Vietnamese: [full deck, PowerPoint](hitechcloud-mail-harmony-day-du-vi.pptx) 
 | native/ | Rust module that wraps the mail engine |
 | scripts/ | Build the native module and the HAP |
 | docs/development.md | Tools you need and how to build |
+| docs/vi/TRIEN-KHAI.md | Building on Linux, signing, hdc, AppGallery (Vietnamese) |
 
 ## For developers
 

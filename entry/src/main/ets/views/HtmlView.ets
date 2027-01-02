@@ -1,7 +1,8 @@
 import { webview } from '@kit.ArkWeb';
 import { common } from '@kit.AbilityKit';
-import { preferences } from 'libhitechcloud_mail_harmony.so';
+import { keepPicturesFrom, PictureRule, picturesFor } from 'libhitechcloud_mail_harmony.so';
 import { emailPage, hasRemotePictures, opensOutside } from '../mail/Html';
+import { MailError } from '../mail/MailError';
 
 /**
  * An email's HTML, shut in: no scripts, files, storage or location, and no network until the
@@ -10,8 +11,47 @@ import { emailPage, hasRemotePictures, opensOutside } from '../mail/Html';
 @Component
 export struct HtmlView {
   @Prop html: string;
-  /** Whether the reader asked for its pictures, here or for every email in Settings. */
-  @State private pictures: boolean = preferences().loadImages;
+  /** Who it is from, and how their mail's checks went ('pass', 'fail' or 'unknown'). */
+  @Prop address: string = '';
+  @Prop authenticity: string = 'unknown';
+  /** Whether the reader asked for its pictures: here, for its sender, or for every email in Settings. */
+  @State private pictures: boolean = false;
+  @State private rule: PictureRule = { load: false };
+
+  aboutToAppear(): void {
+    try {
+      this.rule = picturesFor(this.address, this.authenticity);
+      this.pictures = this.rule.load;
+    } catch (_) {
+      // None load until they are asked for.
+    }
+  }
+
+  /** Loads them, and those of every later email from `entry`. */
+  private async always(entry: string): Promise<void> {
+    this.pictures = true;
+    try {
+      await keepPicturesFrom(entry, true);
+    } catch (error) {
+      this.getUIContext().getPromptAction().showToast({ message: MailError.from((error as Error).message).text });
+    }
+  }
+
+  @Builder
+  private alwaysMenu() {
+    Menu() {
+      if (this.rule.sender !== undefined) {
+        MenuItem({ content: this.rule.sender }).onClick(() => {
+          this.always(this.rule.sender ?? '');
+        })
+      }
+      if (this.rule.domain !== undefined) {
+        MenuItem({ content: $r('app.string.pictures_everyone', this.rule.domain) }).onClick(() => {
+          this.always(this.rule.domain ?? '');
+        })
+      }
+    }
+  }
 
   build() {
     Column({ space: 8 }) {
@@ -20,10 +60,16 @@ export struct HtmlView {
         EmailWeb({ html: this.html, pictures: true })
       } else {
         if (hasRemotePictures(this.html)) {
-          Button($r('app.string.load_pictures'), { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
-            .onClick(() => {
-              this.pictures = true;
-            })
+          Row({ space: 8 }) {
+            Button($r('app.string.load_pictures'), { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
+              .onClick(() => {
+                this.pictures = true;
+              })
+            if (this.rule.sender !== undefined) {
+              Button($r('app.string.pictures_always'), { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
+                .bindMenu(this.alwaysMenu)
+            }
+          }
         }
         EmailWeb({ html: this.html, pictures: false })
       }

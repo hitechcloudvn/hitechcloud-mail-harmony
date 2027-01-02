@@ -11,6 +11,8 @@ pub mod compose;
 #[cfg(test)]
 mod no_runtime;
 pub mod settings;
+#[cfg(test)]
+mod testing;
 pub mod tidying;
 pub mod types;
 
@@ -344,6 +346,19 @@ pub async fn do_due(account_id: String) -> Result<bool> {
     ask(move |engine| {
         engine.send_due(account_id.clone())?;
         Ok(!engine.wake_due(account_id)?.is_empty())
+    })
+    .await
+}
+
+/// Leaves a mailing list by asking the list itself, without opening its page: whether it took
+/// the request; when not, its page may still do it. `link` is a message's `unsubscribe`, and
+/// only of one with `one_click`, when the user asked for it: the sender learns that the mail
+/// was read. Network.
+#[napi]
+pub async fn leave_list(link: String) -> Result<bool> {
+    on_a_thread(move || {
+        let left = hitechcloud_mail_ffi::leave_mailing_list(link).map_err(failure)?;
+        Ok(matches!(left, hitechcloud_mail_ffi::LeftList::Left))
     })
     .await
 }

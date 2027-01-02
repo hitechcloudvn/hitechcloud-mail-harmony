@@ -767,7 +767,7 @@ export struct MailboxPage {
       MenuItem({ content: row.unread ? $r('app.string.mark_read') : $r('app.string.mark_unread') }).onClick(() => {
         this.markRead(row, row.unread);
       })
-      if (this.entry.mailbox === 'snoozed') {
+      if (this.entry.mailbox === 'snoozed' || this.entry.mailbox === 'reminders') {
         MenuItem({ content: $r('app.string.unsnooze') }).onClick(() => {
           this.unsnooze(row);
         })

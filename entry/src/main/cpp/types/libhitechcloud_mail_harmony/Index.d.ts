@@ -78,7 +78,7 @@ export interface Discovery {
 }
 
 export interface MailboxEntry {
-  /** 'inbox', 'starred', 'important', 'snoozed', 'drafts', 'sent', 'done', 'allMail', 'spam', 'trash' or 'label:<id>'. */
+  /** 'inbox', 'starred', 'important', 'snoozed', 'reminders', 'drafts', 'sent', 'done', 'allMail', 'spam', 'trash' or 'label:<id>'. */
   mailbox: string;
   name?: string;
 }
@@ -100,6 +100,10 @@ export interface ThreadRow {
   authenticity: string;
   /** The one address the conversation is with, in a list that groups mail by sender. */
   correspondent?: string;
+  /** Its latest message was marked as of high importance by its sender. */
+  urgent: boolean;
+  /** In Snoozed and Reminders, when it comes back, or is looked at for a reply. */
+  untilMs?: number;
 }
 
 export interface ThreadPage {
@@ -150,6 +154,8 @@ export interface Message {
   unread: boolean;
   /** A link that leaves the mailing list it came from. */
   unsubscribe?: string;
+  /** That link can be asked without opening its page (leaveList). */
+  oneClick: boolean;
   security?: Security;
 }
 
@@ -207,6 +213,8 @@ export interface OutgoingMessage {
   protection?: Protection;
   /** The account's address or an alias. None: its own. */
   from?: string;
+  /** Of high importance, which the recipient's app marks. */
+  urgent: boolean;
 }
 
 /** What the composer opens with: a new message, an answer or a saved draft. */
@@ -225,6 +233,8 @@ export interface Start {
   protection?: Protection;
   /** The address it starts from. None: the account's own. */
   from?: string;
+  /** A draft saved as of high importance. */
+  urgent: boolean;
 }
 
 export interface HeldSend {
@@ -439,6 +449,24 @@ export const deleteFolder: (accountId: string, folderId: string) => Promise<void
 export const searchNotes: (accountId: string | undefined, query: string) => Promise<NoteRow[]>;
 
 export const mailboxCounts: (accountId: string, look: boolean) => Promise<MailboxCount[]>;
+/** Whether a message's pictures load by themselves, and what keepPicturesFrom takes to have them do so. */
+export interface PictureRule {
+  load: boolean;
+  /** The sender's address; none where keeping it would change nothing for this message. */
+  sender?: string;
+  /** The same for everyone at their domain. */
+  domain?: string;
+}
+
+/** For a message from this address, with its 'pass', 'fail' or 'unknown'. */
+export const picturesFor: (address: string, authenticity: string) => PictureRule;
+/** The senders and domains whose pictures load although the others' do not. */
+export const picturesFrom: () => string[];
+/** Loads the pictures of an address or domain from now on, or no more. */
+export const keepPicturesFrom: (entry: string, on: boolean) => Promise<void>;
+/** Asks a mailing list to stop, at the link of a message that is oneClick: false when its page is needed. */
+export const leaveList: (link: string) => Promise<boolean>;
+
 /** The action that undoes this one. */
 export const undoing: (action: string) => string | null;
 
