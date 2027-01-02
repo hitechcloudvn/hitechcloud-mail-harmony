@@ -1,6 +1,20 @@
 # Hướng dẫn sử dụng
 
-Hướng dẫn này viết theo mã nguồn bản 0.5.0-hitechcloud.1. Ứng dụng chưa chạy trên thiết bị thật, nên có thể có chỗ khác khi bạn dùng. Nếu thấy khác, hãy báo lại.
+Hướng dẫn này viết theo mã nguồn bản 1.1.0. Ứng dụng chưa chạy trên thiết bị thật, nên có thể có chỗ khác khi bạn dùng. Nếu thấy khác, hãy báo lại.
+
+Các sơ đồ màn hình vẽ theo bản 0.5.0, trừ sơ đồ trong mục [Mới trong 1.1.0](#mới-trong-110).
+
+## Mới trong 1.1.0
+
+![Sơ đồ các phần mới trong bản 1.1.0](hinh/moi-1.1.0.png)
+
+1. Thêm ba nút tìm nhanh: 30 ngày qua, Cũ hơn một năm, Trên 5 MB. Hàng nút cuộn ngang.
+2. Dấu **!** đỏ: người gửi đánh dấu thư mới nhất là quan trọng cao.
+3. Hộp **Chờ trả lời**: thư bạn đặt nhắc khi chưa ai trả lời, kèm giờ nhắc.
+4. **Luôn tải từ…**: tải hình ảnh cho riêng một người gửi hoặc cả tên miền.
+5. **Mức quan trọng cao** khi soạn thư.
+
+Ngoài ra, **Huỷ đăng ký nhận thư** giờ hỏi thẳng danh sách, không mở trang web, khi danh sách hỗ trợ.
 
 ## Cài đặt
 
@@ -13,7 +27,7 @@ Hướng dẫn này viết theo mã nguồn bản 0.5.0-hitechcloud.1. Ứng d�
 
 ### Tải gói
 
-Vào [trang phát hành](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases), tải tệp `HiTechCloudMail-0.5.0-hitechcloud.1-unsigned.hap` và `SHA256SUMS.txt`. Kiểm tra tệp:
+Vào [trang phát hành](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/releases), tải tệp `HiTechCloudMail-1.1.0-unsigned.hap` và `SHA256SUMS.txt`. Kiểm tra tệp:
 
 ```bash
 sha256sum -c SHA256SUMS.txt
@@ -21,12 +35,7 @@ sha256sum -c SHA256SUMS.txt
 
 ### Ký và chạy
 
-1. Dựng dự án theo [docs/development.md](../development.md).
-2. Mở thư mục dự án bằng DevEco Studio.
-3. Vào File, Project Structure, Signing Configs, chọn Automatically generate signature.
-4. Chọn thiết bị và chạy.
-
-Để chạy trên HarmonyOS, dự án cần thêm một product có `runtimeOS` là `HarmonyOS` và phiên bản SDK `5.0.0(12)`. Bước này chưa ai thử.
+Làm theo [Triển khai](TRIEN-KHAI.md): ký bằng DevEco Studio hoặc dòng lệnh, rồi cài bằng `hdc`. Chưa ai thử các bước này với ứng dụng trên máy thật.
 
 ## Thêm tài khoản
 
@@ -103,13 +112,13 @@ Mở **Thùng rác** hoặc **Thư rác**, bấm menu bên phải tên danh sác
 
 1. Tài khoản. **Tất cả hộp thư đến** hiện khi bạn có từ hai tài khoản.
 2. Hộp thư và thư mục của tài khoản đang xem.
-3. Số thư chưa đọc. Riêng Thư nháp là tổng số thư.
+3. Số thư chưa đọc. Riêng Thư nháp là tổng số thư. Mục **Chờ trả lời** nằm sau **Đã hoãn** và không có số.
 4. Người gác cổng, Ghi chú, Bộ lọc, Thư mục, Cài đặt. Bộ lọc và Thư mục chỉ hiện khi bạn xem một tài khoản cụ thể.
 5. Chạm vùng tối để đóng.
 
 ## Tìm thư
 
-Chạm ô **Tìm trong thư** và gõ từ cần tìm. Bốn nút bên dưới giúp tìm nhanh: Chưa đọc, Có gắn sao, Có tệp đính kèm, 7 ngày qua. Bạn có thể bật nhiều nút cùng lúc.
+Chạm ô **Tìm trong thư** và gõ từ cần tìm. Các nút bên dưới giúp tìm nhanh: Chưa đọc, Có gắn sao, Có tệp đính kèm, 7 ngày qua, 30 ngày qua, Cũ hơn một năm, Trên 5 MB. Bạn có thể bật nhiều nút cùng lúc; ba nút về thời gian thì mỗi lần chỉ một.
 
 Bạn cũng có thể gõ từ khoá:
 
@@ -144,7 +153,7 @@ Vào **Cài đặt**, mục **Đọc thư**, bật **Gom thư theo người gử
 4. Mã đăng nhập, với nút **Sao chép mã**.
 5. Thư cũ hơn, thu gọn. Chạm để mở.
 6. Trạng thái chữ ký. Chạm để xem người ký và chứng thư.
-7. **Tải hình ảnh**, khi bạn đã tắt tự tải hình ảnh.
+7. **Tải hình ảnh** và **Luôn tải từ…**, khi bạn đã tắt tự tải hình ảnh.
 8. Tệp đính kèm. Chạm để lưu vào nơi bạn chọn.
 9. Trả lời, Trả lời tất cả, Chuyển tiếp.
 
@@ -156,7 +165,7 @@ Vào **Cài đặt**, mục **Đọc thư**, bật **Gom thư theo người gử
 - **Báo thư rác**.
 - **Lọc thư như thế này**: tạo bộ lọc, điền sẵn người gửi.
 - **Chặn người gửi**: thư của họ rời hộp thư đến. Bỏ chặn trong trang tài khoản.
-- **Huỷ đăng ký nhận thư**: mở trang huỷ của người gửi trong trình duyệt. Chỉ hiện khi thư có liên kết này.
+- **Huỷ đăng ký nhận thư**: chỉ hiện khi thư có liên kết này. Nếu danh sách nhận yêu cầu trực tiếp, ứng dụng hỏi lại bạn rồi gửi yêu cầu, không mở trang web. Nếu không, ứng dụng mở trang huỷ trong trình duyệt. Cả hai cách đều cho người gửi biết bạn đã đọc thư, nên đừng dùng với thư rác; hãy báo thư rác.
 
 ### Trạng thái chữ ký
 
@@ -175,6 +184,13 @@ Nếu ứng dụng báo thư không vượt qua kiểm tra, thư có thể khôn
 
 Theo mặc định, hình ảnh trong thư tự tải. Người gửi có thể biết bạn đã mở thư và thấy địa chỉ IP của bạn. Để tắt, vào **Cài đặt**, mục **Đọc thư**, tắt **Luôn tải hình ảnh**. Sau đó bạn bấm **Tải hình ảnh** cho từng thư khi cần.
 
+Để luôn tải cho một người gửi bạn tin, bấm **Luôn tải từ…** trong thư, rồi chọn:
+
+- **Địa chỉ của người gửi**: không hiện với thư không vượt qua kiểm tra người gửi.
+- **Mọi người ở tên miền đó**: chỉ hiện khi thư đã qua kiểm tra, và không hiện với tên miền thư cá nhân như `gmail.com`.
+
+Thư giả mạo không vượt qua kiểm tra thì không tự tải hình, dù địa chỉ có trong danh sách. Xem và gỡ các mục ở **Cài đặt**, phần **Luôn tải hình ảnh từ**.
+
 ## Hoãn thư
 
 Hoãn đưa thư ra khỏi hộp thư đến rồi đưa lại vào lúc bạn chọn.
@@ -184,7 +200,9 @@ Hoãn đưa thư ra khỏi hộp thư đến rồi đưa lại vào lúc bạn c
 
 Bạn có thể gõ `16:30`, `1h`, `7d`, `2w` hoặc `2027-01-15`. Các từ chỉ ngày như `tomorrow` chỉ nhận tiếng Anh.
 
-Hai lựa chọn **Nếu sau ba ngày không ai trả lời** và **Nếu sau một tuần không ai trả lời** chỉ đưa thư lại khi chưa có người trả lời.
+Hai lựa chọn **Nếu sau ba ngày không ai trả lời** và **Nếu sau một tuần không ai trả lời** chỉ đưa thư lại khi chưa có người trả lời. Các thư này nằm trong hộp **Chờ trả lời**, không nằm trong **Đã hoãn**.
+
+Trong cả hai hộp, mỗi hàng ghi giờ thư quay lại. Thư hoãn bằng chính Gmail không có giờ này. Nhấn giữ một hàng và chọn **Đưa lại hộp thư đến** để lấy lại ngay.
 
 Thư chỉ quay lại khi ứng dụng mở. Có chỗ ứng dụng ghi "Đã tạm ẩn đến"; đó cũng là thư đã hoãn.
 
@@ -194,7 +212,7 @@ Thư chỉ quay lại khi ứng dụng mở. Có chỗ ứng dụng ghi "Đã t�
 
 1. Đính kèm tệp. Tổng tối đa 25 MB.
 2. Gửi.
-3. Menu: Mẫu thư, Gửi sau, Lưu nháp, Xoá thư nháp.
+3. Menu: Mẫu thư, Gửi sau, Mức quan trọng cao, Lưu nháp, Xoá thư nháp.
 4. Địa chỉ gửi. Đổi địa chỉ thì chữ ký đổi theo.
 5. Gợi ý người nhận.
 6. Ký và Mã hoá, khi tài khoản có chứng thư.
@@ -218,6 +236,12 @@ Sau đó ứng dụng báo một trong các kết quả:
 Mở menu và chọn **Gửi sau**, rồi chọn giờ. Thư nằm trong Thư nháp cho tới lúc gửi. Để gửi ngay, đổi giờ hoặc không gửi nữa, vào trang tài khoản, mục **Sẽ gửi sau**.
 
 Thư chỉ đi khi ứng dụng mở. Đừng dùng cho thư phải đi đúng giờ.
+
+### Mức quan trọng cao
+
+Mở menu và chọn **Mức quan trọng cao**. Một dòng có dấu **!** hiện dưới tiêu đề; bấm **Gỡ** để bỏ. Ứng dụng thư của người nhận quyết định cách hiện dấu này. Thư nháp giữ nguyên lựa chọn.
+
+Trong danh sách, dấu **!** đỏ cho biết thư mới nhất của cuộc trò chuyện được gửi như vậy. Thư đã lưu trên máy từ trước chỉ có dấu sau khi danh sách được đọc lại.
 
 ### Mẫu thư
 
@@ -268,6 +292,7 @@ Mục **Ghi chú** trong menu trượt liệt kê mọi ghi chú, có ô tìm. C
 | Trích thư khi trả lời | Bật | Kèm thư trước vào thư trả lời |
 | Nhắc khi quên tệp đính kèm | Bật | Hỏi lại khi thư nhắc đến tệp mà chưa có tệp |
 | Gom thư theo người gửi | Tắt | Một hàng cho mỗi người gửi |
+| Luôn tải hình ảnh từ | Trống | Người gửi và tên miền được tải hình dù đã tắt Luôn tải hình ảnh. Chỉ hiện khi có mục |
 | Luôn tải hình ảnh | Bật | Tải hình trong thư ngay khi mở |
 | Ảnh từ Gravatar | Tắt | Hỏi Gravatar ảnh của người gửi |
 | Biểu tượng từ trang web người gửi | Tắt | Lấy biểu tượng từ trang web của họ |
@@ -317,7 +342,7 @@ Tệp không chứa mật khẩu hay thư. Tệp có chứa ghi chú riêng ở 
 | Thư hoãn chưa quay lại, thư hẹn giờ chưa đi | Mở ứng dụng và làm mới |
 | Thiếu thư từ người lạ | Mở Người gác cổng, và xem mục Thư rác |
 | Thư vào sai chỗ | Xem lại Bộ lọc và Người gửi bị chặn |
-| Hình trong thư không hiện | Bấm Tải hình ảnh |
+| Hình trong thư không hiện | Bấm Tải hình ảnh, hoặc Luôn tải từ… cho người gửi bạn tin |
 | Chữ báo lỗi bằng tiếng Anh | Lỗi ít gặp được giữ nguyên lời của lõi thư. Hãy kèm câu đó khi báo lỗi |
 
 ## Câu hỏi thường gặp

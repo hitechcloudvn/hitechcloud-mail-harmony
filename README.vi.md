@@ -8,7 +8,7 @@
 
 **Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-vi.pdf)
 
-**Tài liệu tiếng Việt**: [mục lục](docs/vi/README.md) · [giới thiệu](docs/vi/GIOI-THIEU.md) · [hướng dẫn sử dụng](docs/vi/HUONG-DAN-SU-DUNG.md) · [kỹ thuật](docs/vi/KY-THUAT.md) · **Bài trình bày đầy đủ**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pdf) · [catalog](docs/presentation/hitechcloud-mail-harmony-catalog-vi.pdf) · [sổ tay](docs/presentation/hitechcloud-mail-harmony-so-tay-ky-thuat-vi.pdf)
+**Tài liệu tiếng Việt**: [mục lục](docs/vi/README.md) · [giới thiệu](docs/vi/GIOI-THIEU.md) · [hướng dẫn sử dụng](docs/vi/HUONG-DAN-SU-DUNG.md) · [kỹ thuật](docs/vi/KY-THUAT.md) · [triển khai](docs/vi/TRIEN-KHAI.md) · **Bài trình bày đầy đủ**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pdf) · [catalog](docs/presentation/hitechcloud-mail-harmony-catalog-vi.pdf) · [sổ tay](docs/presentation/hitechcloud-mail-harmony-so-tay-ky-thuat-vi.pdf)
 
 <p align="center"><img src="docs/presentation/images/features-vi.png" alt="Phần đã viết xong: Gộp mọi hộp thư đến; Tạm ẩn và nhắc lại; S/MIME và OpenPGP; Xem HTML an toàn; Soạn thư; Người gác cổng, bộ lọc"></p>
 
@@ -29,6 +29,10 @@
   mạng cho đến khi bạn bấm tải.
 - Logo thương hiệu đã xác minh (BIMI); kiểm tra chữ ký S/MIME và OpenPGP, xem được chứng chỉ.
 - Chứng chỉ S/MIME của bạn để ký, mã hoá thư gửi và đọc thư mã hoá.
+- Mức quan trọng cao: dấu trong danh sách và lựa chọn khi soạn; hộp Chờ trả lời cho thư đang chờ, kèm giờ nhắc.
+- Khi tắt Luôn tải hình ảnh, bạn vẫn cho phép riêng từng người gửi hoặc tên miền; thư không vượt qua kiểm tra thì
+  không được tự tải.
+- Huỷ đăng ký nhận thư bằng một lần bấm, khi danh sách hỗ trợ.
 - Gom thư theo người gửi nếu bạn bật: mỗi người hoặc dịch vụ một hàng.
 - Người gác cổng cho người lạ, bộ lọc, ghi chú riêng, xử lý nhiều cuộc trò chuyện cùng lúc.
 - Soạn, trả lời, chuyển tiếp kèm tệp, chữ ký, gợi ý địa chỉ, mẫu thư, thư nháp, hoàn tác gửi và gửi sau.
@@ -42,8 +46,10 @@ khi soạn thư, và một số phần bản Android đã có.
 ## Cài đặt
 
 Mỗi bản phát hành có tệp HAP **chưa ký**. Thiết bị HarmonyOS chỉ cài ứng dụng đã ký, nên hiện bản này dành cho
-nhà phát triển: hãy ký bằng tài khoản nhà phát triển Huawei trong DevEco Studio. Cách tự dựng ở
-[docs/development.md](docs/development.md) (tiếng Anh).
+nhà phát triển. Cách dựng trên Linux không cần Docker, ký bằng chứng thư của bạn, cài bằng `hdc` và nộp AppGallery ở
+[docs/vi/TRIEN-KHAI.md](docs/vi/TRIEN-KHAI.md).
+
+Các hình và bài trình bày ở trên làm cho bản 0.5.0 trở về trước, chưa có phần mới của 1.1.0.
 
 ## Quyền riêng tư
 

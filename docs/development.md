@@ -42,7 +42,9 @@ them.
 device, add a product with `"runtimeOS": "HarmonyOS"` and the HarmonyOS version as its SDK versions
 (`"5.0.0(12)"`), as DevEco Studio writes it for a new project. This has not been tried yet.
 
+The command line way to sign, `hdc`, and AppGallery are in [vi/TRIEN-KHAI.md](vi/TRIEN-KHAI.md) (Vietnamese).
+
 ## A new engine
 
-Change `rev` (both places) in `native/Cargo.toml`, then run `cargo update -p hitechcloud-mail-ffi`
-there. `imap-proto` has to stay at the same commit as the engine.
+Change `tag` (both places) in `native/Cargo.toml`, then run `cargo update -p hitechcloud-mail-ffi`
+there. `imap-proto` has to stay at the same release as the engine.

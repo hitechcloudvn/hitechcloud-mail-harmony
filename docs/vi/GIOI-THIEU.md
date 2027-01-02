@@ -4,13 +4,13 @@
 
 Đây là ứng dụng thư cho HarmonyOS 5 trở lên. Giao diện viết bằng ArkTS và ArkUI, là ngôn ngữ và bộ giao diện của HarmonyOS. Phần xử lý thư là một lõi viết bằng Rust, dùng chung với HiTechCloud Mail cho máy tính, Android và iOS.
 
-Bản mô tả trong tài liệu này là 0.5.0-hitechcloud.1.
+Bản mô tả trong tài liệu này là 1.1.0.
 
 ## Trạng thái hiện tại
 
 Bạn cần biết ba điều trước khi đọc tiếp:
 
-- **Chưa chạy trên thiết bị.** Ứng dụng dựng được và phần cầu nối có 22 bài kiểm thử tự động. Chưa ai mở ứng dụng trên điện thoại hay máy ảo HarmonyOS. Hãy coi mọi tính năng là chưa kiểm chứng.
+- **Chưa chạy trên thiết bị.** Ứng dụng dựng được và phần cầu nối có 28 bài kiểm thử tự động. Chưa ai mở ứng dụng trên điện thoại hay máy ảo HarmonyOS. Hãy coi mọi tính năng là chưa kiểm chứng.
 - **Gói cài chưa ký.** Thiết bị HarmonyOS chỉ cài ứng dụng đã ký. Hiện chỉ nhà phát triển có tài khoản Huawei mới tự ký và thử được.
 - **Không có ảnh chụp.** Vì chưa chạy trên máy, các hình màn hình là sơ đồ vẽ lại từ mã nguồn.
 
@@ -18,7 +18,7 @@ Bạn cần biết ba điều trước khi đọc tiếp:
 
 | Bạn là | Nên làm gì lúc này |
 | --- | --- |
-| Nhà phát triển HarmonyOS | Dựng, ký, chạy thử và báo kết quả |
+| Nhà phát triển HarmonyOS | Dựng, ký, chạy thử theo [Triển khai](TRIEN-KHAI.md) và báo kết quả |
 | Đội kỹ thuật muốn đánh giá | Đọc mã nguồn và [tài liệu kỹ thuật](KY-THUAT.md) |
 | Người dùng HarmonyOS NEXT | Chờ bản đã ký |
 | Người dùng EMUI, HarmonyOS 4 trở về trước | Dùng [bản Android](https://github.com/hitechcloudvn/hitechcloud-mail-android/releases) |
@@ -28,11 +28,13 @@ Bạn cần biết ba điều trước khi đọc tiếp:
 ### Đọc và sắp xếp
 
 - Nhiều tài khoản, xem riêng hoặc chung trong Tất cả hộp thư đến.
-- Tìm thư bằng từ khoá kiểu Gmail, hoặc bằng bốn nút: Chưa đọc, Có gắn sao, Có tệp đính kèm, 7 ngày qua.
+- Tìm thư bằng từ khoá kiểu Gmail, hoặc bằng các nút sẵn: chưa đọc, có gắn sao, có tệp đính kèm, theo thời gian, trên 5 MB.
 - Xong, xoá, gắn sao, đánh dấu đã đọc, báo thư rác, chuyển thư mục. Làm được cho nhiều cuộc trò chuyện cùng lúc.
 - Hoàn tác trong 7 giây sau khi một thao tác đưa thư ra khỏi danh sách.
 - Gom thư theo người gửi, nếu bạn bật.
-- Hoãn thư đến một thời điểm, hoặc nhắc khi chưa ai trả lời.
+- Hoãn thư đến một thời điểm, hoặc nhắc khi chưa ai trả lời. Thư chờ trả lời có hộp riêng, kèm giờ nhắc.
+- Dấu quan trọng cạnh thư người gửi đánh dấu mức quan trọng cao.
+- Huỷ đăng ký nhận thư bằng một lần bấm, khi danh sách hỗ trợ.
 - Bộ lọc tự xử lý thư mới.
 - Người gác cổng giữ thư đầu tiên của người lạ để bạn quyết định.
 - Ghi chú riêng cho từng cuộc trò chuyện.
@@ -43,6 +45,7 @@ Bạn cần biết ba điều trước khi đọc tiếp:
 - Trả lời, trả lời tất cả, chuyển tiếp, tệp đính kèm tối đa 25 MB.
 - Gợi ý người nhận, chữ ký, địa chỉ gửi khác, mẫu thư, thư nháp.
 - Hoàn tác gửi, gửi sau, nhắc khi quên tệp đính kèm.
+- Gửi thư với mức quan trọng cao.
 
 ### Bảo mật
 
@@ -50,6 +53,7 @@ Bạn cần biết ba điều trước khi đọc tiếp:
 - Thư HTML hiện trong khung không chạy mã JavaScript.
 - Kiểm tra chữ ký S/MIME và OpenPGP, là hai chuẩn ký và mã hoá thư.
 - Ký và mã hoá thư gửi bằng chứng thư S/MIME của bạn.
+- Khi tắt tự tải hình ảnh, bạn vẫn cho phép riêng từng người gửi hoặc tên miền.
 - Logo người gửi đã xác minh (BIMI), chỉ hiện khi thư qua kiểm tra tên miền.
 
 ## Tài khoản dùng được

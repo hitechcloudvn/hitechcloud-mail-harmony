@@ -8,7 +8,7 @@ A native email app for HarmonyOS NEXT, written in ArkTS and ArkUI on the same Ru
 
 **Showcase**: [features, flow, components](docs/presentation/SHOWCASE.md) · **Overview deck**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-en.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-en.pdf)
 
-**Guides in Vietnamese**: [index](docs/vi/README.md) · **Full deck in Vietnamese**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pdf) · [catalog](docs/presentation/hitechcloud-mail-harmony-catalog-vi.pdf) · [handbook](docs/presentation/hitechcloud-mail-harmony-so-tay-ky-thuat-vi.pdf)
+**Guides in Vietnamese**: [index](docs/vi/README.md) · [deployment](docs/vi/TRIEN-KHAI.md) · **Full deck in Vietnamese**: [PowerPoint](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pptx), [PDF](docs/presentation/hitechcloud-mail-harmony-day-du-vi.pdf) · [catalog](docs/presentation/hitechcloud-mail-harmony-catalog-vi.pdf) · [handbook](docs/presentation/hitechcloud-mail-harmony-so-tay-ky-thuat-vi.pdf)
 
 <p align="center"><img src="docs/presentation/images/features-en.png" alt="Already written: One list for all inboxes; Snooze and reminders; S/MIME and OpenPGP; Safe HTML view; Writing; Gatekeeper and filters"></p>
 
@@ -27,6 +27,9 @@ A native email app for HarmonyOS NEXT, written in ArkTS and ArkUI on the same Ru
 - Your own S/MIME certificate, to sign and encrypt what you send and read what is encrypted to you.
 - Several conversations changed at once; Trash and Spam emptied; Gatekeeper for people you don't know; filters; private notes.
 - Mail grouped by sender, if you turn it on: one row for each person or service.
+- High importance, marked in the list and chosen when writing; a Reminders mailbox for mail that waits for a reply, with the time of each.
+- With Always load pictures off, pictures still load for the senders or domains you choose, never for a message that failed its checks.
+- Mailing lists left with one press, where the list takes that.
 - Undo after a change; one-tap searches; unread counts; folders made, renamed and deleted; all notes in one place.
 - Aliases with their own signature, Always Bcc, account names, accounts turned off, and `mailto:` links.
 - Writing, reply, reply all and forward with files, a signature, address suggestions, templates, drafts, undo send and send later.
@@ -58,7 +61,11 @@ All of them run the same [mail engine](https://github.com/hitechcloudvn/hitechcl
 
 ## Building
 
-See [docs/development.md](docs/development.md).
+See [docs/development.md](docs/development.md): plain Linux, no Docker. Signing with your own certificate, installing
+with `hdc` and submitting to AppGallery are in [docs/vi/TRIEN-KHAI.md](docs/vi/TRIEN-KHAI.md) (Vietnamese). Nobody has
+tried those three with this app yet.
+
+The pictures and decks above were made for 0.5.0 or earlier and do not show what 1.1.0 adds.
 
 ## Privacy
 

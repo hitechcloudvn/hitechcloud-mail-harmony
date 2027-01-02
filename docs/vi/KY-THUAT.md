@@ -1,6 +1,6 @@
 # Tài liệu kỹ thuật
 
-Tài liệu này dành cho kỹ sư, viết theo mã nguồn bản 0.5.0-hitechcloud.1. Các con số được đếm tại bản đó.
+Tài liệu này dành cho kỹ sư, viết theo mã nguồn bản 1.1.0. Các con số được đếm tại bản đó.
 
 ## Tổng quan kiến trúc
 
@@ -27,10 +27,10 @@ Lõi là bản chỉnh sửa của dự án mã nguồn mở Nimbra, theo GPL-3.
 | `AppScope/app.json5` | Tên gói `vn.hitechcloud.mail`, số phiên bản |
 | `build-profile.json5` | Phiên bản SDK, sản phẩm, kiểu dựng |
 | `entry/src/main/module.json5` | Loại thiết bị, quyền, liên kết mở ứng dụng |
-| `entry/src/main/ets/` | Mã giao diện, 6.743 dòng |
+| `entry/src/main/ets/` | Mã giao diện, 6.918 dòng |
 | `entry/src/main/cpp/types/` | `Index.d.ts`: khai báo kiểu cho cầu nối |
-| `entry/src/main/resources/` | 307 chuỗi chữ mỗi thứ tiếng, màu sáng và tối, 29 biểu tượng |
-| `native/src/` | Cầu nối, 3.231 dòng Rust, 101 hàm xuất ra |
+| `entry/src/main/resources/` | 318 chuỗi chữ mỗi thứ tiếng, màu sáng và tối, 31 biểu tượng |
+| `native/src/` | Cầu nối, 3.458 dòng Rust, 105 hàm xuất ra |
 | `scripts/` | Tải công cụ, dựng, soạn ghi chú phát hành |
 | `.github/workflows/ci.yml` | Kiểm tra, dựng, phát hành |
 
@@ -49,14 +49,15 @@ Lõi là bản chỉnh sửa của dự án mã nguồn mở Nimbra, theo GPL-3.
 
 | Tệp | Hàm xuất ra | Nội dung |
 | --- | --- | --- |
-| `lib.rs` | 28 | Mở lõi, đọc thư, thao tác với cuộc trò chuyện, đổi lỗi |
+| `lib.rs` | 29 | Mở lõi, đọc thư, thao tác với cuộc trò chuyện, rời danh sách thư, đổi lỗi |
 | `tidying.rs` | 29 | Chọn nhiều, Người gác cổng, bộ lọc, mẫu thư |
 | `accounts.rs` | 18 | Tài khoản, thư mục, bí danh, ghi chú, hoàn tác |
 | `compose.rs` | 15 | Soạn, gửi, hoàn tác gửi, gửi sau |
-| `settings.rs` | 11 | Đăng nhập, cài đặt chung, chứng thư |
+| `settings.rs` | 14 | Đăng nhập, cài đặt chung, chứng thư, người gửi được tải hình |
 | `types.rs` | 0 | Kiểu dữ liệu trao đổi với ArkTS |
 | `asset.rs` | 0 | Kho mật khẩu dùng Asset Store |
 | `no_runtime.rs` | 0 | Hàm Node-API giả để chạy kiểm thử trên máy tính |
+| `testing.rs` | 0 | Một lõi chung cho các bài kiểm thử |
 
 Đếm lại bằng lệnh:
 
@@ -137,6 +138,12 @@ Dịch vụ phải được HiTechCloud mở thì cách này mới dùng đượ
 
 Khung chỉ dùng mạng khi hình ảnh được phép tải. Giá trị mặc định `load_images` của lõi là `true`, và giao diện dùng thẳng giá trị này. Vì vậy trên bản cài mới, hình ảnh tự tải cho đến khi người dùng tắt **Luôn tải hình ảnh**.
 
+Khi đã tắt, `picturesFor` hỏi lõi xem người gửi có trong danh sách `images_from` không. Địa chỉ không được tính khi thư trượt DMARC; tên miền chỉ được tính khi thư đạt DMARC. `keepPicturesFrom` thêm hoặc gỡ một mục.
+
+### Rời danh sách thư
+
+`leaveList` chỉ được gọi khi người dùng xác nhận, với thư có `oneClick`. Lõi gửi yêu cầu theo RFC 8058 tới một địa chỉ HTTPS công khai, không kèm cookie, không theo chuyển hướng. Nếu danh sách từ chối, giao diện mở trang web của họ.
+
 ### Đường truyền
 
 Lõi dùng rustls và luôn kiểm tra chứng thư của máy chủ. Khi tự tìm máy chủ, lõi chỉ nhận cấu hình qua HTTPS và chỉ dùng máy chủ có mã hoá.
@@ -189,7 +196,7 @@ Thêm `arm64-v8a` hoặc `x86_64` sau `build-native.sh` để chỉ dựng một
 
 ### Ký gói
 
-Ký bằng DevEco Studio với tài khoản nhà phát triển Huawei. Chi tiết ở [docs/development.md](../development.md). Chứng thư và hồ sơ ký là của riêng bạn, đừng đưa vào git.
+Ký bằng DevEco Studio hoặc `hap-sign-tool` với chứng thư của bạn. Các bước ký, cài bằng `hdc` và nộp AppGallery ở [Triển khai](TRIEN-KHAI.md). Chứng thư và hồ sơ ký là của riêng bạn, đừng đưa vào git.
 
 ## Kiểm thử
 
@@ -202,10 +209,10 @@ cargo test --locked --manifest-path native/Cargo.toml
 | Tệp | Số bài | Nội dung |
 | --- | --- | --- |
 | `accounts.rs` | 6 | Địa chỉ, thư mục, đếm thư, hoàn tác, `mailto:` |
-| `compose.rs` | 4 | Địa chỉ gửi, chữ ký, phần trích, kiểu bảo vệ |
-| `settings.rs` | 1 | Nhà cung cấp đăng nhập |
+| `compose.rs` | 5 | Địa chỉ gửi, chữ ký, phần trích, kiểu bảo vệ, mức quan trọng |
+| `settings.rs` | 4 | Nhà cung cấp đăng nhập, người gửi được tải hình |
 | `tidying.rs` | 6 | Bộ lọc, lỗi từng phần, giờ gõ tay, nhắc tệp |
-| `types.rs` | 5 | Hộp thư, gom người gửi, độ tin cậy, kiểu bảo vệ |
+| `types.rs` | 7 | Hộp thư, gom người gửi, mức quan trọng, giờ thư quay lại, độ tin cậy, kiểu bảo vệ |
 
 Phần giao diện ArkTS chưa có kiểm thử tự động. Chưa có lần chạy nào trên thiết bị hay máy ảo.
 
@@ -227,10 +234,10 @@ Phần giao diện ArkTS chưa có kiểm thử tự động. Chưa có lần ch
 
 Để phát hành một phiên bản:
 
-1. Tăng số phiên bản trong `AppScope/app.json5` (cả `versionCode`), `oh-package.json5`, `entry/oh-package.json5`, `native/Cargo.toml` và `native/Cargo.lock`.
+1. Tăng số phiên bản trong `AppScope/app.json5` (cả `versionCode`), `oh-package.json5`, `entry/oh-package.json5`, `entry/src/main/cpp/types/libhitechcloud_mail_harmony/oh-package.json5`, `native/Cargo.toml` và `native/Cargo.lock`.
 2. Thêm mục cho phiên bản vào `CHANGELOG.md`. Ghi chú phát hành lấy từ đây.
 3. Hợp nhất vào `main` khi CI đạt.
-4. Đẩy thẻ, ví dụ `v0.5.0-hitechcloud.1`.
+4. Đẩy thẻ, ví dụ `v1.1.0`.
 5. Kiểm tra tệp HAP và `SHA256SUMS.txt` trên trang phát hành.
 
 Bản phát hành được đánh dấu pre-release và gói chưa ký.
@@ -243,7 +250,7 @@ Bản phát hành được đánh dấu pre-release và gói chưa ký.
 | SDK tương thích thấp nhất | 12 |
 | Môi trường chạy | OpenHarmony |
 | Bộ xử lý | arm64-v8a, x86_64 |
-| Phiên bản lõi | 0.1.143-hitechcloud.1, commit `2ae2daa4` |
+| Phiên bản lõi | 0.1.149-hitechcloud.1, commit `fbdf2f30` |
 | Thông báo đẩy trong lõi | Tắt |
 | Chia nhóm hộp thư đến trong lõi | Tắt |
 
@@ -263,7 +270,7 @@ Thêm chuỗi vào cả `resources/base/element/string.json` (tiếng Anh) và `
 
 ### Đổi phiên bản lõi
 
-1. Đổi `rev` ở hai chỗ trong `native/Cargo.toml`. Lõi và `imap-proto` phải cùng một commit.
+1. Đổi `tag` ở hai chỗ trong `native/Cargo.toml`. Lõi và `imap-proto` phải cùng một bản phát hành.
 2. Chạy `cargo update -p hitechcloud-mail-ffi` trong `native/`.
 3. Sửa chỗ trình biên dịch báo, rồi chạy lại kiểm thử.
 
