@@ -1,5 +1,5 @@
 import { ThreadRow } from 'libhitechcloud_mail_harmony.so';
-import { shortDate } from '../mail/Dates';
+import { longDate, shortDate } from '../mail/Dates';
 import { AvatarView } from './AvatarView';
 
 @Component
@@ -49,6 +49,11 @@ export struct ThreadRowView {
             .fontColor(this.row.unread ? $r('app.color.accent') : $r('app.color.text_secondary'))
         }
         Row({ space: 6 }) {
+          if (this.row.urgent) {
+            Image($r('app.media.priority')).width(14).height(14).fillColor($r('app.color.bad'))
+              .accessibilityText($r('app.string.high_importance'))
+              .accessibilityLevel('yes')
+          }
           Text(this.row.subject.length > 0 ? this.row.subject : $r('app.string.no_subject'))
             .fontSize(14)
             .fontWeight(this.row.unread ? FontWeight.Bold : FontWeight.Regular)
@@ -64,6 +69,10 @@ export struct ThreadRowView {
           Text() {
             if (this.account.length > 0) {
               Span(`${this.account}  `).fontColor($r('app.color.accent'))
+            }
+            if (this.row.untilMs > 0) {
+              Span($r('app.string.until_time', longDate(this.row.untilMs))).fontColor($r('app.color.warning'))
+              Span('  ')
             }
             Span(this.row.snippet)
           }
@@ -111,6 +120,10 @@ export class RowState {
   readonly hasAttachments: boolean;
   /** The one address it is with, where the list groups mail by sender. */
   readonly correspondent: string;
+  /** Marked as of high importance by its sender. */
+  readonly urgent: boolean;
+  /** When it comes back from being snoozed; 0 where that is not known. */
+  readonly untilMs: number;
   unread: boolean;
   starred: boolean;
   /** Among those chosen, while several are being chosen. */
@@ -129,6 +142,8 @@ export class RowState {
     this.count = row.messageCount;
     this.hasAttachments = row.hasAttachments;
     this.correspondent = row.correspondent ?? '';
+    this.urgent = row.urgent;
+    this.untilMs = row.untilMs ?? 0;
     this.unread = row.unread;
     this.starred = row.starred;
   }
@@ -140,6 +155,6 @@ export class RowState {
 
   /** What makes a row another one to the list. */
   get key(): string {
-    return `${this.accountId} ${this.id} ${this.count} ${this.date} ${this.unread} ${this.starred} ${this.hasAttachments}`;
+    return `${this.accountId} ${this.id} ${this.count} ${this.date} ${this.unread} ${this.starred} ${this.hasAttachments} ${this.urgent} ${this.untilMs}`;
   }
 }

@@ -55,6 +55,8 @@ export struct ComposePage {
   @State private quoted: boolean = true;
   @State private sign: boolean = false;
   @State private encrypt: boolean = false;
+  /** Of high importance. */
+  @State private urgent: boolean = false;
   @State private more: boolean = false;
   @State private busy: boolean = false;
   @State private notice: ResourceStr = '';
@@ -111,6 +113,7 @@ export struct ComposePage {
       this.files = compose.files ?? [];
       this.sign = start.protection?.sign ?? false;
       this.encrypt = start.protection?.encrypt ?? false;
+      this.urgent = start.urgent;
       this.more = start.cc.length > 0 || start.bcc.length > 0;
       this.start = start;
       this.notice = compose.notice ?? '';
@@ -170,7 +173,7 @@ export struct ComposePage {
 
   /** All it says, to tell whether anything changed. */
   private says(): string {
-    return JSON.stringify([this.accountId, this.from, this.to, this.cc, this.bcc, this.subject, this.body, this.quoted, this.sign, this.encrypt,
+    return JSON.stringify([this.accountId, this.from, this.to, this.cc, this.bcc, this.subject, this.body, this.quoted, this.sign, this.encrypt, this.urgent,
       this.files.map((file: OutgoingFile) => `${file.name} ${file.bytes.byteLength}`),
       this.kept.map((file: Attachment) => file.attachmentId)]);
   }
@@ -193,7 +196,8 @@ export struct ComposePage {
       kept: this.kept,
       reply: this.start?.reply,
       protection: this.protection(),
-      from: this.from.length > 0 ? this.from : undefined
+      from: this.from.length > 0 ? this.from : undefined,
+      urgent: this.urgent
     };
   }
 
@@ -211,7 +215,8 @@ export struct ComposePage {
       reply: message.reply,
       draftId: this.start?.draftId,
       protection: message.protection,
-      from: message.from
+      from: message.from,
+      urgent: message.urgent
     };
     return { accountId: accountId, kind: 'again', written: written, files: message.files };
   }
@@ -458,6 +463,12 @@ export struct ComposePage {
       MenuItem({ content: $r('app.string.send_later') }).enabled(this.ready()).onClick(() => {
         this.later = true;
       })
+      MenuItem({ content: $r('app.string.high_importance') })
+        .selected(this.urgent)
+        .enabled(!this.busy && this.start !== undefined)
+        .onClick(() => {
+          this.urgent = !this.urgent;
+        })
       MenuItem({ content: $r('app.string.save_draft') }).enabled(!this.busy && this.start !== undefined).onClick(() => {
         this.save();
       })
@@ -611,6 +622,22 @@ export struct ComposePage {
             TextInput({ text: $$this.subject, placeholder: $r('app.string.subject') })
               .backgroundColor(Color.Transparent)
             Divider().color($r('app.color.line'))
+            if (this.urgent) {
+              Row({ space: 8 }) {
+                Image($r('app.media.priority')).width(18).height(18).fillColor($r('app.color.bad'))
+                Text($r('app.string.high_importance'))
+                  .fontSize(14)
+                  .fontColor($r('app.color.text_primary'))
+                  .layoutWeight(1)
+                Button($r('app.string.remove'), { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
+                  .onClick(() => {
+                    this.urgent = false;
+                  })
+              }
+              .width('100%')
+              .padding({ left: 16, right: 4, top: 2, bottom: 2 })
+              Divider().color($r('app.color.line'))
+            }
             if (this.start.protection !== undefined) {
               Row({ space: 8 }) {
                 Image($r('app.media.seal')).width(18).height(18).fillColor($r('app.color.accent'))

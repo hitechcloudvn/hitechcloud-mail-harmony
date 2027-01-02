@@ -1227,6 +1227,50 @@
     {
       "name": "group_close",
       "value": "Open"
+    },
+    {
+      "name": "reminders",
+      "value": "Reminders"
+    },
+    {
+      "name": "until_time",
+      "value": "Until %s"
+    },
+    {
+      "name": "high_importance",
+      "value": "High importance"
+    },
+    {
+      "name": "this_month",
+      "value": "Last 30 days"
+    },
+    {
+      "name": "over_a_year",
+      "value": "Over a year old"
+    },
+    {
+      "name": "large_mail",
+      "value": "Over 5 MB"
+    },
+    {
+      "name": "pictures_always",
+      "value": "Always from…"
+    },
+    {
+      "name": "pictures_everyone",
+      "value": "Everyone at %s"
+    },
+    {
+      "name": "pictures_from",
+      "value": "Pictures always load from"
+    },
+    {
+      "name": "unsubscribe_detail",
+      "value": "The list behind this mail from %s is asked to stop. It learns that you read the mail."
+    },
+    {
+      "name": "list_left",
+      "value": "The list took your request."
     }
   ]
 }

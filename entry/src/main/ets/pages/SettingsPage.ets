@@ -11,6 +11,8 @@ import {
   gatekeeperOn,
   importCertificate,
   importSettings,
+  keepPicturesFrom,
+  picturesFrom,
   Preferences,
   preferences,
   removeAccount,
@@ -53,6 +55,8 @@ export struct SettingsPage {
   };
   @Consume('pages') pages: NavPathStack;
   @State private chosen: Preferences = preferences();
+  /** The senders and domains whose pictures load although the others' do not. */
+  @State private trusted: string[] = picturesFrom();
   @State private busy: boolean = false;
 
   private async change(edit: (chosen: Preferences) => void): Promise<void> {
@@ -130,6 +134,7 @@ export struct SettingsPage {
           this.run(async () => {
             const done = await importSettings(file);
             this.chosen = preferences();
+            this.trusted = picturesFrom();
             AppStorage.setOrCreate(GROUP_BY_SENDER, this.chosen.groupBySender);
             this.changed();
             this.toast(done.added.length > 0 ? $r('app.string.import_sign_in', done.added.join(', ')) :
@@ -271,6 +276,34 @@ export struct SettingsPage {
           }
           .borderRadius(14)
           .backgroundColor($r('app.color.surface'))
+
+          if (this.trusted.length > 0) {
+            heading($r('app.string.pictures_from'))
+            Column() {
+              ForEach(this.trusted, (entry: string) => {
+                Row({ space: 8 }) {
+                  Text(entry)
+                    .fontSize(15)
+                    .fontColor($r('app.color.text_primary'))
+                    .maxLines(1)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                    .layoutWeight(1)
+                  Button($r('app.string.remove'), { buttonStyle: ButtonStyleMode.TEXTUAL, controlSize: ControlSize.SMALL })
+                    .enabled(!this.busy)
+                    .onClick(() => {
+                      this.run(async () => {
+                        await keepPicturesFrom(entry, false);
+                        this.trusted = picturesFrom();
+                      });
+                    })
+                }
+                .width('100%')
+                .padding({ left: 16, right: 8, top: 8, bottom: 8 })
+              }, (entry: string) => entry)
+            }
+            .borderRadius(14)
+            .backgroundColor($r('app.color.surface'))
+          }
 
           heading($r('app.string.settings_file'))
           Column() {

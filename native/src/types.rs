@@ -148,11 +148,12 @@ impl From<ffi::Discovery> for Discovery {
 const LABEL: &str = "label:";
 
 /// The mailboxes by the names the app uses; a label or folder is `label:` and its id.
-const MAILBOXES: [(&str, ffi::Mailbox); 10] = [
+const MAILBOXES: [(&str, ffi::Mailbox); 11] = [
     ("inbox", ffi::Mailbox::Inbox),
     ("starred", ffi::Mailbox::Starred),
     ("important", ffi::Mailbox::Important),
     ("snoozed", ffi::Mailbox::Snoozed),
+    ("reminders", ffi::Mailbox::Reminders),
     ("drafts", ffi::Mailbox::Drafts),
     ("sent", ffi::Mailbox::Sent),
     ("done", ffi::Mailbox::Done),
@@ -190,7 +191,7 @@ pub struct MailboxEntry {
 }
 
 impl MailboxEntry {
-    /// `None` for a mailbox this app does not show yet (reminders, categories).
+    /// `None` for a mailbox this app does not show yet (categories).
     pub fn shown(entry: ffi::MailboxEntry) -> Option<Self> {
         Some(MailboxEntry {
             mailbox: mailbox_name(&entry.mailbox)?,
@@ -264,6 +265,10 @@ pub struct ThreadRow {
     /// The one address the conversation is with, in a list that groups mail by sender
     /// (`Preferences::group_by_sender`).
     pub correspondent: Option<String>,
+    /// Its latest message was marked as of high importance by its sender.
+    pub urgent: bool,
+    /// In Snoozed and Reminders, when it comes back, or is looked at for a reply.
+    pub until_ms: Option<i64>,
 }
 
 impl From<ffi::ThreadRow> for ThreadRow {
@@ -282,18 +287,42 @@ impl From<ffi::ThreadRow> for ThreadRow {
             has_attachments: row.has_attachments.unwrap_or(false),
             authenticity: authenticity_name(row.authenticity),
             correspondent: None,
+            urgent: row.urgent,
+            until_ms: None,
         }
     }
 }
 
-/// The rows of a list, each with whom it is with when mail is grouped by sender. `account_id`
-/// is the list's, `None` where the rows name theirs. Memory only.
+/// Says on the rows of Snoozed and Reminders when each comes back.
+fn with_times(rows: &mut [ThreadRow], snoozed: Vec<ffi::SnoozedThread>) {
+    let times: HashMap<String, i64> = snoozed
+        .into_iter()
+        .map(|one| (one.thread_id, one.until_ms))
+        .collect();
+    for row in rows {
+        row.until_ms = times.get(&row.id).copied();
+    }
+}
+
+/// The rows of a list, each with whom it is with when mail is grouped by sender, and in
+/// Snoozed and Reminders with its time. `account_id` is the list's, `None` where the rows
+/// name theirs. Memory, and for the times disk.
 pub fn listed(
     engine: &ffi::Engine,
     account_id: Option<&str>,
     mailbox: ffi::Mailbox,
     rows: Vec<ffi::ThreadRow>,
 ) -> Vec<ThreadRow> {
+    if let (Some(account), ffi::Mailbox::Snoozed | ffi::Mailbox::Reminders) = (account_id, &mailbox)
+    {
+        let mut rows: Vec<ThreadRow> = rows.into_iter().map(ThreadRow::from).collect();
+        // Gmail's own snoozes have no time here, nor has any when it cannot be read.
+        with_times(
+            &mut rows,
+            engine.snoozed(account.into()).unwrap_or_default(),
+        );
+        return rows;
+    }
     if !engine.preferences().group_by_sender {
         return rows.into_iter().map(ThreadRow::from).collect();
     }
@@ -453,6 +482,8 @@ pub struct Message {
     pub unread: bool,
     /// A link that leaves the mailing list it came from.
     pub unsubscribe: Option<String>,
+    /// That link can be asked by the app itself, without opening its page (`leave_list`).
+    pub one_click: bool,
     pub security: Option<Security>,
 }
 
@@ -476,6 +507,7 @@ impl From<ffi::MailMessage> for Message {
             authenticity: authenticity_name(message.authenticity),
             unread: message.unread,
             unsubscribe: message.unsubscribe,
+            one_click: message.one_click,
             security: message.security.map(Security::from),
         }
     }
@@ -594,7 +626,7 @@ mod tests {
         let label = mailbox_named("label:Work/label:a").unwrap();
         assert_eq!(mailbox_name(&label).as_deref(), Some("label:Work/label:a"));
         assert!(mailbox_named("nowhere").is_err());
-        assert_eq!(mailbox_name(&ffi::Mailbox::Reminders), None);
+        assert_eq!(mailbox_name(&ffi::Mailbox::Priority), None);
     }
 
     fn row(id: &str, address: &str) -> ffi::ThreadRow {
@@ -616,6 +648,7 @@ mod tests {
             authenticity: ffi::Authenticity::Unknown,
             has_attachments: None,
             has_invite: None,
+            urgent: false,
             draft: false,
             senders: vec![ffi::Person {
                 name: "Ana".into(),
@@ -631,16 +664,7 @@ mod tests {
 
     #[test]
     fn each_row_names_whom_it_is_with_once_mail_is_grouped() {
-        let dir = std::env::temp_dir().join(format!("hitechcloud-mail-{}", std::process::id()));
-        let place = |name: &str| dir.join(name).to_string_lossy().into_owned();
-        let config = ffi::EngineConfig {
-            google_client_id: None,
-            google_client_secret: None,
-            microsoft_client_id: None,
-            push: false,
-            inbox_categories: false,
-        };
-        let engine = ffi::Engine::new(config, place("data"), place("cache"), None).unwrap();
+        let engine = crate::testing::engine();
         let with = |mailbox| {
             // A sender of one row is named too: their next may be on the next page.
             let rows = vec![
@@ -648,7 +672,7 @@ mod tests {
                 row("2", "ben@example.org"),
                 row("3", "ana@example.org"),
             ];
-            let rows = listed(&engine, Some("a"), mailbox, rows);
+            let rows = listed(engine, Some("a"), mailbox, rows);
             rows.into_iter()
                 .map(|row| row.correspondent)
                 .collect::<Vec<_>>()
@@ -662,8 +686,33 @@ mod tests {
         assert_eq!(with(ffi::Mailbox::Inbox), named);
         // Sent has no groups.
         assert_eq!(with(ffi::Mailbox::Sent), [None, None, None]);
-        drop(engine);
-        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn high_importance_is_on_the_row() {
+        let marked = ThreadRow::from(ffi::ThreadRow {
+            urgent: true,
+            ..row("1", "ana@example.org")
+        });
+        assert!(marked.urgent);
+        assert!(!ThreadRow::from(row("2", "ben@example.org")).urgent);
+    }
+
+    #[test]
+    fn a_snoozed_row_says_when_it_comes_back() {
+        let mut rows =
+            [row("1", "ana@example.org"), row("2", "ben@example.org")].map(ThreadRow::from);
+        let snoozed = ffi::SnoozedThread {
+            thread_id: "2".into(),
+            account_id: None,
+            until_ms: 42,
+            only_if_no_reply: true,
+            subject: String::new(),
+            sender: String::new(),
+            snippet: String::new(),
+        };
+        with_times(&mut rows, vec![snoozed]);
+        assert_eq!(rows.map(|row| row.until_ms), [None, Some(42)]);
     }
 
     #[test]

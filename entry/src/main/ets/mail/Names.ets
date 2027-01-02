@@ -11,6 +11,8 @@ export function mailboxName(entry: MailboxEntry): ResourceStr {
       return $r('app.string.important');
     case 'snoozed':
       return $r('app.string.snoozed');
+    case 'reminders':
+      return $r('app.string.reminders');
     case 'drafts':
       return $r('app.string.drafts');
     case 'sent':
@@ -39,6 +41,8 @@ export function mailboxGlyph(entry: MailboxEntry): Resource {
       return $r('app.media.important');
     case 'snoozed':
       return $r('app.media.clock');
+    case 'reminders':
+      return $r('app.media.bell');
     case 'drafts':
       return $r('app.media.compose');
     case 'sent':
