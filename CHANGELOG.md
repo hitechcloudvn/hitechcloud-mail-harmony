@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [1.1.0] - 2027-01-02
+
+**For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/vi/TRIEN-KHAI.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/vi/TRIEN-KHAI.md) (Vietnamese) and [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) say. It has not been run on a HarmonyOS device yet.
+
+- High importance: a mark beside mail whose sender asked for it, and a choice in the composer's menu for what you send. A draft keeps it.
+- Reminders, a mailbox of its own: the conversations you put away until somebody replies were kept but listed nowhere. Snoozed and Reminders say on each row when it comes back.
+- Pictures from senders you trust: with Always load pictures off, a message offers to load them always from its sender or their whole domain. A message that failed its checks never loads them by itself. Settings lists the senders, to take them off.
+- Unsubscribe with one press: where a mailing list takes the request itself, the app asks you, then asks the list, without opening its page.
+- More search buttons: the last 30 days, over a year old, and over 5 MB.
+- The mail engine is hitechcloud-mail-core 0.1.149-hitechcloud.1. Searches of the mail kept here find words near those typed, answer more searches offline and are quicker in large mailboxes; a change made as the connection drops waits instead of failing; tags work on iCloud and Zoho.
+- Vietnamese guide to building on plain Linux without Docker, signing with your own certificate, installing with hdc and submitting to AppGallery: [docs/vi/TRIEN-KHAI.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/vi/TRIEN-KHAI.md). The last three have not been tried with this app.
+
 ## [0.5.0-hitechcloud.1] - 2026-12-31
 
 **For testing.** The package is not signed (bản chưa ký), so a device refuses it as it is: sign it with your own Huawei developer certificate first, as [docs/development.md](https://github.com/hitechcloudvn/hitechcloud-mail-harmony/blob/main/docs/development.md) says. It has not been run on a HarmonyOS device yet.

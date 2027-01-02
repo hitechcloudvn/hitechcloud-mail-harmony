@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    # A version's tag, such as v0.1.0-hitechcloud.1, is built, checked and published.
+    # A version's tag, such as v1.1.0, is built, checked and published.
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
